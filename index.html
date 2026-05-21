@@ -1,0 +1,2689 @@
+
+<!DOCTYPE html>
+
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPC RANKS Timekeeping</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Calibri:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #1F3864;
+    --navy-mid: #2A4A7A;
+    --navy-light: #3B5FA0;
+    --navy-header: #1F3864;
+    --accent: #2E75B6;
+    --accent2: #1F5591;
+    --accent-dim: rgba(46,117,182,0.10);
+    --accent-glow: rgba(46,117,182,0.20);
+    --text: #1a1a1a;
+    --text2: #2c2c2c;
+    --text3: #888888;
+    --border: #BDD7EE;
+    --border2: #DEEAF1;
+    --danger: #C00000;
+    --warn: #ED7D31;
+    --success: #375623;
+    --info: #2563eb;
+    --card: #ffffff;
+    --input-bg: #ffffff;
+    --row-alt: #DEEAF1;
+    --row-hover: #BDD7EE;
+    --mono: 'IBM Plex Mono', monospace;
+    --th-bg: #1F3864;
+    --th-color: #ffffff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    background: #E9EFF7;
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #E4EAF4 0%, #EFF3FA 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── LOGIN ─────────────────────────────────── */
+  #login-screen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #1F3864 0%, #2A4A7A 50%, #1a3258 100%);
+    z-index: 9999;
+  }
+  .login-box {
+    width: 380px;
+    background: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+    overflow: hidden;
+  }
+  .login-header-band {
+    background: var(--navy-header);
+    padding: 28px 36px 22px;
+    border-bottom: 4px solid var(--accent);
+  }
+  .login-logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: #BDD7EE;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .login-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .login-sub {
+    font-size: 11px;
+    color: #9DB8D9;
+    margin-bottom: 0;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .login-body { padding: 28px 36px 32px; }
+  .login-box input {
+    width: 100%;
+    background: #F4F7FB;
+    border: 1px solid #BDD7EE;
+    border-radius: 3px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .login-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(46,117,182,0.12); }
+  .login-box input::placeholder { color: #aaa; }
+  .btn-login {
+    width: 100%;
+    background: var(--navy-header);
+    color: #ffffff;
+    border: none;
+    border-radius: 3px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 4px;
+  }
+  .btn-login:hover { background: var(--accent); }
+  .btn-login:active { transform: scale(0.98); }
+  .login-error {
+    color: var(--danger);
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 18px;
+  }
+
+  /* ─── APP SHELL ──────────────────────────────── */
+  #app { display: none; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* ─── HEADER ─────────────────────────────────── */
+  .header {
+    background: var(--navy-header);
+    border-bottom: 3px solid var(--accent);
+    padding: 0 28px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header-dot {
+    width: 8px; height: 8px;
+    background: #BDD7EE;
+    border-radius: 50%;
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .header-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .header-title span { color: #BDD7EE; }
+  .header-right {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .header-user {
+    font-size: 12px;
+    color: #9DB8D9;
+    font-family: var(--mono);
+  }
+  .btn-logout {
+    background: transparent;
+    border: 1px solid rgba(189,215,238,0.4);
+    color: #BDD7EE;
+    border-radius: 3px;
+    padding: 5px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .btn-logout:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.08); }
+
+  /* ─── VERTICAL SIDEBAR NAV ──────────────────── */
+  .app-layout {
+    display: flex;
+    min-height: calc(100vh - 54px);
+  }
+  .nav-tabs {
+    width: 168px;
+    flex-shrink: 0;
+    background: #1a2f58;
+    border-right: 1px solid rgba(189,215,238,0.15);
+    padding: 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: sticky;
+    top: 54px;
+    height: calc(100vh - 54px);
+    overflow-y: auto;
+  }
+  .nav-tab {
+    padding: 9px 14px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #9DB8D9;
+    cursor: pointer;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.2px;
+    background: transparent;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: #ffffff; background: rgba(46,117,182,0.25); }
+  .nav-tab.active {
+    color: #ffffff;
+    background: var(--accent);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  /* ─── MAIN CONTENT ───────────────────────────── */
+  .main { padding: 20px 22px; flex: 1; min-width: 0; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* ─── SECTION CARDS ──────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid #BDD7EE;
+    border-radius: 3px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(31,56,100,0.08);
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--navy-header);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px solid var(--navy-header);
+    padding-bottom: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 4px; height: 14px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+
+  /* ─── GRID HELPERS ───────────────────────────── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  /* ─── FORM ELEMENTS ──────────────────────────── */
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label {
+    font-size: 11px;
+    color: var(--navy-header);
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  input[type=text], input[type=date], input[type=time], input[type=password], select, textarea {
+    background: var(--input-bg);
+    border: 1px solid #BDD7EE;
+    border-radius: 2px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(46,117,182,0.12); }
+  input::placeholder, textarea::placeholder { color: #aaa; }
+  select option { background: #ffffff; color: var(--text); }
+
+  /* ─── BUTTONS ────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--navy-header); color: #ffffff; }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-secondary { background: #DEEAF1; color: var(--navy-header); border: 1px solid #BDD7EE; }
+  .btn-secondary:hover { background: #BDD7EE; }
+  .btn-danger { background: rgba(192,0,0,0.08); color: var(--danger); border: 1px solid rgba(192,0,0,0.25); }
+  .btn-danger:hover { background: rgba(192,0,0,0.18); }
+  .btn-warn { background: rgba(237,125,49,0.10); color: var(--warn); border: 1px solid rgba(237,125,49,0.3); }
+  .btn-warn:hover { background: rgba(237,125,49,0.2); }
+  .btn-sm { padding: 4px 11px; font-size: 12px; }
+
+  /* ─── STATS TILES ────────────────────────────── */
+  .stat-tile {
+    background: #DEEAF1;
+    border: 1px solid #BDD7EE;
+    border-top: 3px solid var(--navy-header);
+    border-radius: 2px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-label { font-size: 10px; color: var(--navy-header); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-weight: 700; }
+  .stat-value { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--navy-header); }
+  .stat-value.green { color: #375623; }
+  .stat-value.red { color: var(--danger); }
+  .stat-value.amber { color: var(--warn); }
+  .stat-value.blue { color: var(--accent); }
+
+  /* ─── TABLE ──────────────────────────────────── */
+  .table-wrap { overflow-x: auto; border-radius: 2px; border: 1px solid #BDD7EE; box-shadow: 0 2px 6px rgba(31,56,100,0.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--th-bg);
+    color: var(--th-color);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 2px solid var(--accent);
+    border-right: 1px solid rgba(189,215,238,0.2);
+    white-space: nowrap;
+  }
+  th:last-child { border-right: none; }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #DEEAF1;
+    border-right: 1px solid #DEEAF1;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+  td:last-child { border-right: none; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) td { background: #EEF4FA; }
+  tbody tr:hover td { background: #BDD7EE !important; }
+  .mono { font-family: var(--mono); color: var(--text); }
+
+  /* ─── BADGE ──────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: 0.3px;
+  }
+  .badge-green { background: #E2EFDA; color: #375623; border: 1px solid #A9D18E; }
+  .badge-red { background: #FCE4D6; color: #C00000; border: 1px solid #F4B183; }
+  .badge-amber { background: #FFF2CC; color: #7F6000; border: 1px solid #FFD966; }
+  .badge-blue { background: #DEEAF1; color: #1F3864; border: 1px solid #9DC3E6; }
+  .badge-gray { background: #F2F2F2; color: #595959; border: 1px solid #D9D9D9; }
+
+  /* ─── LOG ENTRY ROWS ─────────────────────────── */
+  .log-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.5fr 0.9fr 0.8fr 1.1fr 1.1fr 1.1fr 0.8fr 0.7fr 0.8fr 0.7fr 0.7fr 36px;
+    gap: 6px;
+    align-items: center;
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--border2);
+  }
+  .log-row:last-child { border-bottom: none; }
+  .log-row-header {
+    font-size: 10px;
+    color: #ffffff;
+    background: var(--navy-header);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border-radius: 0;
+    padding: 8px 4px;
+  }
+  .log-computed {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-align: center;
+  }
+  .remove-log {
+    width: 26px; height: 26px;
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.2);
+    border-radius: 5px;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .remove-log:hover { background: rgba(255,107,107,0.22); }
+
+  /* ─── UPLOAD ZONE ────────────────────────────── */
+  .upload-zone {
+    border: 2px dashed #BDD7EE;
+    border-radius: 3px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: #F8FAFD;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: #DEEAF1;
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%; height: 100%;
+    border: none; padding: 0;
+  }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-label { font-size: 13px; color: var(--text2); }
+  .upload-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .upload-status { margin-top: 10px; font-size: 12px; }
+
+  /* ─── TOAST ──────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--navy-header);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: #ffffff;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.3s;
+    pointer-events: none;
+    max-width: 320px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: #A9D18E; }
+  #toast.error { border-color: #F4B183; }
+
+  /* ─── SCROLLBAR ──────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F0F4FA; }
+  ::-webkit-scrollbar-thumb { background: #9DC3E6; border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* ─── MISC ───────────────────────────────────── */
+  .sep { width: 100%; height: 1px; background: #BDD7EE; margin: 16px 0; }
+  .flex { display: flex; }
+  .flex-center { display: flex; align-items: center; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .gap8 { gap: 8px; }
+  .gap12 { gap: 12px; }
+  .gap16 { gap: 16px; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt16 { margin-top: 16px; }
+  .fw6 { font-weight: 700; }
+  .text-accent { color: var(--accent); }
+  .text-muted { color: #888; }
+  .empty-state { color: #aaa; font-size: 13px; text-align: center; padding: 32px; font-style: italic; }
+
+  @media (max-width: 900px) {
+    .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+    .log-row { grid-template-columns: 1fr 1fr; }
+    .log-row-header { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-header-band">
+      <div class="login-logo">PPC RANKS</div>
+      <div class="login-title">Timekeeping System</div>
+      <div class="login-sub">Authorized Personnel Only</div>
+    </div>
+    <div class="login-body">
+      <input type="text" id="login-user" placeholder="Username" autocomplete="off">
+      <input type="password" id="login-pass" placeholder="Password">
+      <button class="btn-login" id="btn-login">Sign In</button>
+      <div class="login-error" id="login-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-dot"></div>
+      <div class="header-title"><span>PPC RANKS</span> — Timekeeping</div>
+    </div>
+    <div class="header-right">
+      <div id="autosave-indicator" style="font-size:11px;font-family:var(--mono);color:var(--text3);display:flex;align-items:center;gap:5px;opacity:0;transition:opacity 0.4s">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block"></span>Saved
+      </div>
+      <div class="header-user" id="header-user"></div>
+      <button class="btn-logout" id="btn-logout">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="app-layout">
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab(&#39;dashboard&#39;)">📊 Dashboard</div>
+    <div class="nav-tab" onclick="switchTab(&#39;masterfiles&#39;)">📁 Masterfiles</div>
+    <div class="nav-tab" onclick="switchTab(&#39;employees&#39;)">👥 Employees</div>
+    <div class="nav-tab" onclick="switchTab(&#39;timelog&#39;)">⏱ Time Log</div>
+    <div class="nav-tab" onclick="switchTab(&#39;reports&#39;)">📋 Reports</div>
+    <div class="nav-tab" onclick="switchTab(&#39;leave&#39;)">🏖 Leave</div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-pane active" id="tab-dashboard">
+      <div class="grid4" style="margin-bottom:20px">
+        <div class="stat-tile">
+          <div class="stat-label">Employees</div>
+          <div class="stat-value blue" id="stat-emp">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Shift Codes</div>
+          <div class="stat-value green" id="stat-shifts">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Log Entries</div>
+          <div class="stat-value" id="stat-logs">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Coverage Days</div>
+          <div class="stat-value amber" id="stat-days">—</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">System Status</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="flex-between">
+              <span class="text-muted">Shift Masterfile</span>
+              <span id="status-shift" class="badge badge-gray">Not Loaded</span>
+            </div>
+            <div class="flex-between">
+              <span class="text-muted">Employee Masterfile</span>
+              <span id="status-emp" class="badge badge-gray">Not Loaded</span>
+            </div>
+            <div class="flex-between">
+              <span class="text-muted">Coverage Period</span>
+              <span id="status-coverage" class="badge badge-gray">Not Set</span>
+            </div>
+            <div class="flex-between">
+              <span class="text-muted">Selected Employee</span>
+              <span id="status-selected" class="badge badge-gray">None</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Quick Actions</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-secondary" onclick="switchTab(&#39;masterfiles&#39;)">📁 Upload Masterfiles</button>
+            <button class="btn btn-secondary" onclick="switchTab(&#39;employees&#39;)">👥 Manage Employees</button>
+            <button class="btn btn-secondary" onclick="switchTab(&#39;timelog&#39;)">⏱ Enter Time Logs</button>
+            <button class="btn btn-primary" onclick="switchTab(&#39;reports&#39;)">📋 Generate Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MASTERFILES TAB -->
+    <div class="tab-pane" id="tab-masterfiles">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">Shift Code Masterfile</div>
+          <p class="text-muted" style="font-size:12px;margin-bottom:14px">Excel with: Shift Code, Shift Description, Standard Time In <span style="color:var(--accent)">(HH:MM or H:MM AM/PM)</span>, Standard Time Out, Break Duration (hrs), Total Standard Work Hours</p>
+          <div class="upload-zone" id="shift-zone">
+            <input type="file" accept=".csv" onchange="loadShiftMaster(event)">
+            <div class="upload-icon">📊</div>
+            <div class="upload-label">Drop Excel file or click to browse</div>
+            <div class="upload-sub">.csv supported</div>
+          </div>
+          <div class="upload-status" id="shift-upload-status"></div>
+          <div id="shift-save-wrap" style="display:none;margin-top:10px;margin-bottom:4px">
+            <button class="btn btn-primary btn-sm" onclick="saveShiftSession()" style="width:100%">💾 Save to Record</button>
+          </div>
+          <div class="mt12" id="shift-preview"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Employee Masterfile</div>
+          <p class="text-muted" style="font-size:12px;margin-bottom:14px">Excel with: Employee ID, Employee Name</p>
+          <div class="upload-zone" id="emp-zone">
+            <input type="file" accept=".csv" onchange="loadEmpMaster(event)">
+            <div class="upload-icon">👥</div>
+            <div class="upload-label">Drop Excel file or click to browse</div>
+            <div class="upload-sub">.csv supported</div>
+          </div>
+          <div class="upload-status" id="emp-upload-status"></div>
+          <div class="mt12" id="emp-preview"></div>
+          <div id="emp-save-wrap" style="display:none;margin-top:12px">
+            <button class="btn btn-primary btn-sm" onclick="saveEmpSession()" style="width:100%">💾 Save to Record</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES TAB -->
+    <div class="tab-pane" id="tab-employees">
+      <div class="card">
+        <div class="card-title">Add Employee</div>
+        <div class="grid3" style="align-items:end;gap:12px">
+          <div class="form-group">
+            <label class="form-label">Employee ID</label>
+            <input type="text" id="new-emp-id" placeholder="e.g. EMP-001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Employee Name</label>
+            <input type="text" id="new-emp-name" placeholder="Full Name">
+          </div>
+          <div>
+            <button class="btn btn-primary" onclick="addEmployee()">+ Add Employee</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title flex-between" style="margin-bottom:12px">
+          <span>Employee List</span>
+          <input type="text" placeholder="Search..." id="emp-search" style="width:200px;margin:0" oninput="renderEmpTable()">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Employee ID</th><th>Employee Name</th><th>Action</th></tr></thead>
+            <tbody id="emp-tbody"><tr><td colspan="4" class="empty-state">No employees found</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIME LOG TAB -->
+    <div class="tab-pane" id="tab-timelog">
+      <div class="card">
+        <div class="card-title">Coverage &amp; Selection</div>
+        <div class="grid3" style="gap:12px;align-items:end">
+          <div class="form-group">
+            <label class="form-label">Coverage From</label>
+            <input type="date" id="cov-from" onchange="updateCoverage()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Coverage To</label>
+            <input type="date" id="cov-to" onchange="updateCoverage()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Select Employee</label>
+            <select id="emp-select" onchange="onEmpSelect()">
+              <option value="">— Select Employee —</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt8 flex gap8" id="emp-name-display" style="display:none!important"></div>
+      </div>
+
+      <div class="card" id="log-entry-card" style="display:none">
+        <div class="card-title flex-between">
+          <span>Time Log Entries — <span id="log-emp-label" class="text-accent"></span></span>
+          <div class="flex gap8">
+            <button class="btn btn-danger btn-sm" onclick="clearAllLogs()">🗑 Clear All</button>
+          </div>
+        </div>
+        <div id="log-coverage-banner" style="display:none;margin-bottom:12px;padding:7px 14px;background:rgba(0,212,170,0.07);border:1px solid rgba(0,212,170,0.18);border-radius:7px;font-family:var(--mono);font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px">
+          <span style="color:var(--accent);font-size:11px;letter-spacing:1px;text-transform:uppercase">Coverage</span>
+          <span id="log-coverage-range" style="color:var(--text)"></span>
+        </div>
+
+        <div style="overflow-x:auto">
+        <div class="log-row log-row-header">
+          <span>Date</span><span>Day</span><span>Shift</span><span>Shft Hrs</span><span>Act Time-In</span><span>Act Time-Out</span><span>Remark</span><span style="text-align:center">Reg-Hrs</span>
+          <span style="text-align:center">OT Hrs</span>
+          <span style="text-align:center">Late (hrs)</span>
+          <span style="text-align:center">UT (hrs)</span>
+          <span style="text-align:center">Abs (hrs)</span>
+          <span></span>
+        </div>
+        <div id="log-rows-container"></div>
+        </div>
+
+        <div class="sep"></div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px" id="log-totals">
+          <div class="stat-tile">
+            <div class="stat-label">Total Reg Hours</div>
+            <div class="stat-value green" id="tot-hours">0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total OT (hrs)</div>
+            <div class="stat-value blue" id="tot-ot">0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total Late (hrs)</div>
+            <div class="stat-value red" id="tot-late">0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total Undertime (hrs)</div>
+            <div class="stat-value amber" id="tot-ut">0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total Absent (hrs)</div>
+            <div class="stat-value" id="tot-abs">0.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS TAB -->
+    <div class="tab-pane" id="tab-reports">
+      <div class="card">
+        <div class="card-title">Report Filters</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;align-items:end;margin-bottom:12px">
+          <div class="form-group">
+            <label class="form-label">Date From</label>
+            <input type="date" id="rpt-date-from">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date To</label>
+            <input type="date" id="rpt-date-to">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Employee Filter</label>
+            <select id="rpt-emp-filter">
+              <option value="all">All Employees</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sort By</label>
+            <select id="rpt-sort">
+              <option value="id">Employee ID</option>
+              <option value="name">Name</option>
+              <option value="hours">Total Hours</option>
+              <option value="late">Total Late</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap8">
+          <button class="btn btn-secondary btn-sm" onclick="applyReportCoverageDates()">Use Coverage Dates</button>
+          <button class="btn btn-primary" onclick="generateReport()">📊 Generate &amp; Save Report</button>
+          <button class="btn btn-secondary" onclick="exportCurrentCSV()">⬇ Export XLSX</button>
+        </div>
+      </div>
+      <!-- Report History -->
+      <div id="rpt-history-container"></div>
+    </div>
+
+    <!-- LEAVE TAB -->
+    <div class="tab-pane" id="tab-leave">
+      <div class="card">
+        <div class="card-title">Add Leave Entry</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:12px;align-items:end">
+          <div class="form-group">
+            <label class="form-label">Employee</label>
+            <select id="leave-emp-select">
+              <option value="">— Select Employee —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date From</label>
+            <input type="date" id="leave-date-from">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date To</label>
+            <input type="date" id="leave-date-to">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Leave Type</label>
+            <select id="leave-type">
+              <option value="VL">Vacation Leave</option>
+              <option value="SL">Sick Leave</option>
+              <option value="EL">Emergency Leave</option>
+              <option value="ML">Maternity Leave</option>
+              <option value="PL">Paternity Leave</option>
+              <option value="OL">Other Leave</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hours / Day</label>
+            <input type="number" id="leave-hours" placeholder="e.g. 8" min="0.5" max="24" step="0.5" style="font-family:var(--mono)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Remarks</label>
+            <input type="text" id="leave-remarks" placeholder="Optional">
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:12px">
+          <button class="btn btn-primary" onclick="addLeaveEntry()">+ Add Leave</button>
+          <span id="leave-preview-label" class="text-muted" style="font-size:12px;font-family:var(--mono)"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title flex-between">
+          <span>Leave Records</span>
+          <div class="flex gap8" style="align-items:center">
+            <select id="leave-filter-emp" onchange="renderLeaveTable()" style="width:200px;margin:0;padding:6px 10px;font-size:12px">
+              <option value="all">All Employees</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Employee</th><th>Date From</th><th>Date To</th><th>Leave Type</th><th>Hrs/Day</th><th>Total Hrs</th><th>Remarks</th><th>Action</th></tr></thead>
+            <tbody id="leave-tbody"><tr><td colspan="8" class="empty-state">No leave records yet</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+  </div><!-- /app-layout -->
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────────
+const STATE = {
+  shiftMaster: [],   // [{code, desc, timeIn, timeOut, breakDur, stdHours}]
+  employees: [],     // [{id, name}]
+  coverageFrom: '',
+  coverageTo: '',
+  selectedEmpId: '',
+  logs: {},          // {empId: [{date, timeIn, timeOut, shiftCode}]}
+  leave: [],         // [{empId, date, type, hours, remarks}]
+  reportHistory: [], // [{period, generated, rows}]
+};
+
+
+// ─── PRELOADED DATA FROM CSV ──────────────────────────────────────────
+(function(){
+  const preEmps  = [{"id": "PR003915", "name": "FUENTES, JR. RESTITUTO CAMENSE"}, {"id": "PR003924", "name": "SANCHEZ ROSALITO REPONTE"}, {"id": "PR003937", "name": "COMPEDIO FARLO LASCU\u00d1A"}, {"id": "PR003949", "name": "LAO TOMAS MORAL"}, {"id": "PR004012", "name": "YANONG SONNIE RIUBAL"}, {"id": "PR004020", "name": "NARIDO RAMEL PASCULADO"}, {"id": "PR004023", "name": "DELA CERNA, JR. BONIFACIO TABOADA"}, {"id": "PR004029", "name": "BACULI EDMONDO INTONG"}, {"id": "PR004030", "name": "GUANGCO JOSELITO REVILLAS"}, {"id": "PR004052", "name": "GEROY, JR. NARCISO PITOGO"}, {"id": "PR004054", "name": "INOCENCIO RUEL LADAO"}, {"id": "PR004108", "name": "FLORES REYNALDO NOYA"}, {"id": "PR004134", "name": "LAUGO LEXTER TURIPIL"}, {"id": "PR004143", "name": "QUINDAO THELMA AGBAY"}, {"id": "PR004156", "name": "RESUERA RANDY ."}, {"id": "PR004159", "name": "PUROG MARTINEZ ALCOSEBA"}, {"id": "PR004163", "name": "COSEP DANILO MOMO"}, {"id": "PR004172", "name": "COCHESA BERNELITO ARPON"}, {"id": "PR004197", "name": "NOYA MEGUEL VIRTUCIO"}, {"id": "PR004236", "name": "OPLADO ALVIN TAPAYAN"}, {"id": "PR004244", "name": "NARISMA JAMES MALANA"}, {"id": "PR004256", "name": "BELTRAN ROLANDO PERIDO"}, {"id": "PR004302", "name": "SAYSON ALDRIN BONIEL"}, {"id": "PR004383", "name": "SANCHEZ RHODELITO LABANDERO"}, {"id": "PR004389", "name": "DIAMA SAMUEL ESPIRITU"}, {"id": "PR004390", "name": "EMPAS ARNEL ESCOTO"}, {"id": "PR004396", "name": "BATUCAN, JR. JONITO DAYON"}, {"id": "PR004411", "name": "ALONSO JUDITH BACURNAY"}, {"id": "PR004415", "name": "CAPUYAN MARIA AMOR MELENDRES"}, {"id": "PR004416", "name": "CAYAPOS ROSARIO RIBUYAS"}, {"id": "PR004419", "name": "OCA NANCY LENES"}, {"id": "PR004420", "name": "OUANO HELEN HERMOSA"}, {"id": "PR004422", "name": "YAP MARIVIE REBUYAS"}, {"id": "PR004423", "name": "SARCOL ROWENA GERALDE"}, {"id": "PR004424", "name": "CABASE VENGELINE AGUJAR"}, {"id": "PR004431", "name": "RABUSA REYMARK PAQUERA"}, {"id": "PR004432", "name": "ROCHE JESSIENIN YU"}, {"id": "PR004450", "name": "BONGHANOY RODIN TANGO-AN"}, {"id": "PR004453", "name": "LANDERO JERWIN BRAJASA"}, {"id": "PR004461", "name": "CEDE\u00d1O KEVIN LESONDRA"}, {"id": "PR004462", "name": "ORIO ROUE APOYA"}, {"id": "PR004463", "name": "ALDEP JOHN MARK MANGOLLADO"}, {"id": "PR190001", "name": "CENTILLAS SAMLEY MACANAS"}, {"id": "PR190005", "name": "CA\u00d1EDO JANIER BOLO"}, {"id": "PR190007", "name": "ALFAR JR. RICARDO RESUELO"}, {"id": "PR190014", "name": "SEDOL MICHAEL GERALE"}, {"id": "PR190023", "name": "SAAGUNDO JOSEPH REY CANOY"}, {"id": "PR190027", "name": "IPILI JORDAN MAHINAY"}, {"id": "PR190031", "name": "ARCILLA CHARLES ADDAMS ARDINA"}, {"id": "PR190032", "name": "INOCIAN JELOUIS GABATO"}, {"id": "PR190034", "name": "OWACAN JINO ANTIPUESTO"}, {"id": "PR190035", "name": "PUROG BENJIELITO ALCOSEBA"}, {"id": "PR190037", "name": "OPOLENTISIMA DEXTER REMULTA"}, {"id": "PR190041", "name": "SAYSON ALFIE PITOGO"}, {"id": "PR190053", "name": "OYANGOREN JOSEPH MAMITES"}, {"id": "PR190055", "name": "NUENA KYLE CO"}, {"id": "PR190061", "name": "COLINA JERALYN TRASMONTE"}, {"id": "PR190064", "name": "CABATAS MILVINCE ."}, {"id": "PR190066", "name": "SANOPAO RODEL AMORADO"}, {"id": "PR190067", "name": "LIMPAG JEFFORD BIHAG"}, {"id": "PR190070", "name": "UBOD JEFFREY HERMITA"}, {"id": "PR190073", "name": "SAHAK ALBASER TAPIL"}, {"id": "PR190076", "name": "POLENTINOS NERSON TIROL"}, {"id": "PR190077", "name": "ARABEJO JOSEPH ARBIN HINOGUIN"}, {"id": "PR190080", "name": "SUMILHIG JULBERT MIER"}, {"id": "PR190082", "name": "LAORDEN JASON GIAN"}, {"id": "PR190083", "name": "TANGAAN JOHN CHRISTIAN NU\u00d1EZ"}, {"id": "PR190085", "name": "DIANO JAIRO ARQUIZA"}, {"id": "PR190086", "name": "OWAKAN JUNDEL ANTIPUESTO"}, {"id": "PR190089", "name": "ANGTUD JOHN PHILKURT TOONG"}, {"id": "PR190092", "name": "ALBARINA RUEL NAVASQUEZ"}, {"id": "PR190094", "name": "ARCILLA KINNETH ARDINA"}, {"id": "PR190099", "name": "COYOCA MARVEN GABUTERO"}, {"id": "PR190103", "name": "CABA\u00d1ERO JUNMAR DAGATAN"}, {"id": "PR190104", "name": "ALLARSE JOHN PAUL ESTREBELLO"}, {"id": "PR190105", "name": "PUNO JONATHAN MENDEZ"}, {"id": "PR190107", "name": "JABAYBAY LARRY RICAPLAZA"}, {"id": "PR190111", "name": "MALAGAR MARK RIBLE"}, {"id": "PR190112", "name": "BARUESO ALFRED ALFAR"}, {"id": "PR190113", "name": "LIMOTAN ELJUN SAGA"}, {"id": "PR190118", "name": "CAPARIDA JAY BARCENILLA"}, {"id": "PR190119", "name": "MARZON, JR RAFAEL CECILIO"}, {"id": "PR190120", "name": "AUTIDA ELIZABETH ESTOMAGO"}, {"id": "PR190121", "name": "GAVIOLA, JR. BERNARDITO CORTES"}, {"id": "PR190122", "name": "VILLARMIA ISHMAEL ."}, {"id": "PR190123", "name": "OPLADO REIGE CANTAGO"}, {"id": "PR190124", "name": "BELNAS JASON CAMUS"}, {"id": "PR190125", "name": "MALBAS ALEXANDER KIETH RICAFORT"}, {"id": "PR190128", "name": "LUGNASAN WINSTON JAMES SAGAYNA"}, {"id": "PR190129", "name": "LARGO MICHAEL CARLO NATAD"}, {"id": "PR190131", "name": "MARTINEZ JOIE ZAMORA"}, {"id": "PR190132", "name": "CARATAO WENNIE BAYON-ON"}, {"id": "PR190133", "name": "EYAN DONDY AVILA"}, {"id": "PR190134", "name": "ALFAJARDO BEN DEXTER ALFORNON"}, {"id": "PR190135", "name": "MIRA, JR ARMAND LUSICA"}, {"id": "PR190136", "name": "CATAL RYAN PATALINGHUG"}, {"id": "PR190137", "name": "LABRADOR, JR RONILO CERNAL"}, {"id": "PR190138", "name": "CANQUE, JR. FRANCISCO ABALO"}, {"id": "PR190139", "name": "BACARRO ALVIN CA\u00d1ETE"}, {"id": "PR190140", "name": "OPERO JINO SUPERIOR"}, {"id": "PR190141", "name": "UDANI JOHN ETHAN TROY CLARITO"}, {"id": "PR190142", "name": "GALDIANO JOSHUA LUMBAB"}, {"id": "PR190143", "name": "COSTANILLA, JR. ARDIANO PRANGOS"}, {"id": "PR190144", "name": "TRANQUILAN ALDRIN DOLAUTA"}, {"id": "PR190145", "name": "NAPALCRUZ MARCELITO LOMANTAD"}];
+  const preLogs  = {"PR003915": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:37", "shiftCode": "STD", "_hoursWorked": 8.62, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.62}], "PR003924": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "13:58", "shiftCode": "STD", "_hoursWorked": 6.98, "_lateHrs": 1.02, "_utHrs": 0.0, "_otHrs": 0.0}], "PR003937": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR003949": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:16", "shiftCode": "STD", "_hoursWorked": 9.28, "_lateHrs": 1.05, "_utHrs": 0.0, "_otHrs": 1.28}], "PR004012": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "11:52", "shiftCode": "STD", "_hoursWorked": 4.88, "_lateHrs": 4.37, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004020": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:19", "shiftCode": "STD", "_hoursWorked": 8.32, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.32}], "PR004023": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:19", "shiftCode": "STD", "_hoursWorked": 8.33, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.33}], "PR004029": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:56", "shiftCode": "STD", "_hoursWorked": 10.95, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.95}], "PR004030": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:01", "shiftCode": "STD", "_hoursWorked": 9.03, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 1.03}], "PR004052": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:19", "shiftCode": "STD", "_hoursWorked": 10.33, "_lateHrs": 0.68, "_utHrs": 0.0, "_otHrs": 2.33}], "PR004054": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "11:10", "shiftCode": "STD", "_hoursWorked": 4.17, "_lateHrs": 0.0, "_utHrs": 4.5, "_otHrs": 0.0}], "PR004108": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:37", "shiftCode": "STD", "_hoursWorked": 8.62, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.62}], "PR004134": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:00", "shiftCode": "STD", "_hoursWorked": 7.0, "_lateHrs": 1.0, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004143": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:00", "shiftCode": "STD", "_hoursWorked": 8.0, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004156": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:40", "shiftCode": "STD", "_hoursWorked": 9.68, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 1.68}], "PR004159": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004163": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "11:10", "shiftCode": "STD", "_hoursWorked": 4.17, "_lateHrs": 0.0, "_utHrs": 5.0, "_otHrs": 0.0}], "PR004172": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:00", "shiftCode": "STD", "_hoursWorked": 8.0, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004197": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004236": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004244": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004256": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:04", "shiftCode": "STD", "_hoursWorked": 8.08, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.08}], "PR004302": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004383": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004389": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004390": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:31", "shiftCode": "STD", "_hoursWorked": 8.52, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.52}], "PR004396": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:10", "shiftCode": "STD", "_hoursWorked": 10.18, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.18}], "PR004411": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:03", "shiftCode": "STD", "_hoursWorked": 8.05, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.05}], "PR004415": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "11:25", "shiftCode": "STD", "_hoursWorked": 4.43, "_lateHrs": 3.63, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004416": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:11", "shiftCode": "STD", "_hoursWorked": 8.2, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.2}], "PR004419": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:01", "shiftCode": "STD", "_hoursWorked": 10.02, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.02}], "PR004420": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:52", "shiftCode": "STD", "_hoursWorked": 12.87, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 4.87}], "PR004422": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:07", "shiftCode": "STD", "_hoursWorked": 8.12, "_lateHrs": 0.25, "_utHrs": 0.0, "_otHrs": 0.12}], "PR004423": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:15", "shiftCode": "STD", "_hoursWorked": 8.25, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.25}], "PR004424": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:31", "shiftCode": "STD", "_hoursWorked": 7.52, "_lateHrs": 0.6, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004431": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:13", "shiftCode": "STD", "_hoursWorked": 12.22, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 4.22}], "PR004432": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:11", "shiftCode": "STD", "_hoursWorked": 8.2, "_lateHrs": 0.05, "_utHrs": 0.0, "_otHrs": 0.2}], "PR004450": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:45", "shiftCode": "STD", "_hoursWorked": 9.75, "_lateHrs": 0.42, "_utHrs": 0.0, "_otHrs": 1.75}], "PR004453": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004461": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:25", "shiftCode": "STD", "_hoursWorked": 7.42, "_lateHrs": 0.58, "_utHrs": 0.0, "_otHrs": 0.0}], "PR004462": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR004463": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "20:10", "shiftCode": "STD", "_hoursWorked": 13.18, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 5.18}], "PR190001": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:37", "shiftCode": "STD", "_hoursWorked": 12.63, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 4.63}], "PR190005": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:20", "shiftCode": "STD", "_hoursWorked": 12.35, "_lateHrs": 0.13, "_utHrs": 0.0, "_otHrs": 4.35}], "PR190007": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:13", "shiftCode": "STD", "_hoursWorked": 10.22, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.22}], "PR190014": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:58", "shiftCode": "STD", "_hoursWorked": 7.98, "_lateHrs": 0.1, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190023": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "18:30", "shiftCode": "STD", "_hoursWorked": 11.5, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 3.5}], "PR190027": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190031": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190032": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:31", "shiftCode": "STD", "_hoursWorked": 8.52, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.52}], "PR190034": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:05", "shiftCode": "STD", "_hoursWorked": 8.1, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.1}], "PR190035": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190037": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:45", "shiftCode": "STD", "_hoursWorked": 9.75, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 1.75}], "PR190041": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "22:00", "shiftCode": "STD", "_hoursWorked": 15.0, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 7.0}], "PR190053": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:13", "shiftCode": "STD", "_hoursWorked": 8.23, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.23}], "PR190055": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190061": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:10", "shiftCode": "STD", "_hoursWorked": 9.17, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.67}], "PR190064": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:09", "shiftCode": "STD", "_hoursWorked": 10.15, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.15}], "PR190066": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "18:31", "shiftCode": "STD", "_hoursWorked": 11.52, "_lateHrs": 0.97, "_utHrs": 0.0, "_otHrs": 3.52}], "PR190067": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190070": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190073": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "11:28", "shiftCode": "STD", "_hoursWorked": 4.48, "_lateHrs": 4.67, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190076": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190077": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:55", "shiftCode": "STD", "_hoursWorked": 7.93, "_lateHrs": 0.17, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190080": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190082": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:16", "shiftCode": "STD", "_hoursWorked": 9.28, "_lateHrs": 1.05, "_utHrs": 0.0, "_otHrs": 1.28}], "PR190083": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:04", "shiftCode": "STD", "_hoursWorked": 8.08, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.08}], "PR190085": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:10", "shiftCode": "STD", "_hoursWorked": 8.18, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.18}], "PR190086": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:10", "shiftCode": "STD", "_hoursWorked": 8.18, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.18}], "PR190089": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:28", "shiftCode": "STD", "_hoursWorked": 8.47, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.47}], "PR190092": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:25", "shiftCode": "STD", "_hoursWorked": 10.42, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.42}], "PR190094": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190099": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:55", "shiftCode": "STD", "_hoursWorked": 7.93, "_lateHrs": 0.62, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190103": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:37", "shiftCode": "STD", "_hoursWorked": 8.63, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.63}], "PR190104": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:58", "shiftCode": "STD", "_hoursWorked": 7.97, "_lateHrs": 0.03, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190105": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:19", "shiftCode": "STD", "_hoursWorked": 8.33, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.33}], "PR190107": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:10", "shiftCode": "STD", "_hoursWorked": 8.17, "_lateHrs": 1.87, "_utHrs": 0.0, "_otHrs": 0.17}], "PR190111": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190112": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "18:26", "shiftCode": "STD", "_hoursWorked": 11.45, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 3.45}], "PR190113": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:19", "shiftCode": "STD", "_hoursWorked": 8.33, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.33}], "PR190118": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:10", "shiftCode": "STD", "_hoursWorked": 8.17, "_lateHrs": 0.03, "_utHrs": 0.0, "_otHrs": 0.17}], "PR190119": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:30", "shiftCode": "STD", "_hoursWorked": 9.5, "_lateHrs": 0.17, "_utHrs": 0.0, "_otHrs": 1.5}], "PR190120": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:15", "shiftCode": "STD", "_hoursWorked": 8.25, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.25}], "PR190121": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:04", "shiftCode": "STD", "_hoursWorked": 12.08, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 4.08}], "PR190122": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190123": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:30", "shiftCode": "STD", "_hoursWorked": 8.5, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.5}], "PR190124": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190125": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:49", "shiftCode": "STD", "_hoursWorked": 8.82, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.82}], "PR190128": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:22", "shiftCode": "STD", "_hoursWorked": 8.37, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.37}], "PR190129": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:24", "shiftCode": "STD", "_hoursWorked": 8.4, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.4}], "PR190131": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:34", "shiftCode": "STD", "_hoursWorked": 8.58, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.58}], "PR190132": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "17:03", "shiftCode": "STD", "_hoursWorked": 10.05, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 2.05}], "PR190133": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:49", "shiftCode": "STD", "_hoursWorked": 8.83, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.83}], "PR190134": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "20:10", "shiftCode": "STD", "_hoursWorked": 13.18, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 5.18}], "PR190135": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "16:25", "shiftCode": "STD", "_hoursWorked": 9.42, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 1.42}], "PR190136": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:45", "shiftCode": "STD", "_hoursWorked": 8.75, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.75}], "PR190137": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "14:40", "shiftCode": "STD", "_hoursWorked": 7.68, "_lateHrs": 0.48, "_utHrs": 0.0, "_otHrs": 0.0}], "PR190138": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "", "timeOut": "", "shiftCode": "STD", "_hoursWorked": 0, "_lateHrs": 0, "_utHrs": 0, "_otHrs": 0}], "PR190139": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:30", "shiftCode": "STD", "_hoursWorked": 8.5, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.5}], "PR190140": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "18:52", "shiftCode": "STD", "_hoursWorked": 11.87, "_lateHrs": 0.25, "_utHrs": 0.0, "_otHrs": 3.87}], "PR190141": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:43", "shiftCode": "STD", "_hoursWorked": 8.73, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.73}], "PR190142": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "19:41", "shiftCode": "STD", "_hoursWorked": 12.7, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 4.7}], "PR190143": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:41", "shiftCode": "STD", "_hoursWorked": 8.7, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.7}], "PR190144": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:30", "shiftCode": "STD", "_hoursWorked": 8.5, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.5}], "PR190145": [{"date": "2026-05-06", "dateIn": "2026-05-06", "dateOut": "2026-05-06", "timeIn": "07:00", "timeOut": "15:00", "shiftCode": "STD", "_hoursWorked": 8.0, "_lateHrs": 0.0, "_utHrs": 0.0, "_otHrs": 0.0}]};
+  const preShift = [{"code":"STD","desc":"Standard Shift","timeIn":"07:00","timeOut":"16:00","breakDur":1,"stdHours":8}];
+  // Only load if STATE is still empty (first load or fresh session)
+  if(!STATE.employees.length){
+    STATE.employees = preEmps;
+    STATE.shiftMaster = preShift;
+    STATE.logs = preLogs;
+    STATE.coverageFrom = '2026-05-06';
+    STATE.coverageTo   = '2026-05-06';
+    try{
+      localStorage.setItem('ppc_employees',   JSON.stringify(preEmps));
+      localStorage.setItem('ppc_shiftMaster', JSON.stringify(preShift));
+      localStorage.setItem('ppc_logs',        JSON.stringify(preLogs));
+      localStorage.setItem('ppc_coverage',    JSON.stringify({from:'2026-05-06',to:'2026-05-06'}));
+    }catch(e){}
+  }
+})();
+
+// ─── AUTH ───────────────────────────────────────────────────────
+function doLogin() {
+  const u = (document.getElementById('login-user').value || '').trim().toLowerCase();
+  const p = (document.getElementById('login-pass').value || '').trim();
+  // Accept any non-empty credentials, or specifically jess/jess
+  if (u && p) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('header-user').textContent = u.charAt(0).toUpperCase() + u.slice(1);
+    loadSavedSessions();
+    cloudPull().then(()=>{ updateDashboard(); renderShiftPreview && renderShiftPreview(); renderEmpTable && renderEmpTable(); });
+    toast('Welcome back, ' + (u.charAt(0).toUpperCase() + u.slice(1)) + '!', 'success');
+  } else {
+    document.getElementById('login-err').textContent = 'Please enter username and password.';
+    document.getElementById('login-pass').value = '';
+  }
+}
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-err').textContent = '';
+}
+document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('btn-logout').addEventListener('click', doLogout);
+
+// ─── TABS ────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const tabs = ['dashboard','masterfiles','employees','timelog','reports','leave'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(name)].classList.add('active');
+  if (name === 'dashboard') updateDashboard();
+  if (name === 'reports') { populateReportFilter(); renderReportHistory(); }
+  if (name === 'leave') { populateLeaveEmpDropdowns(); renderLeaveTable(); }
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 3000);
+}
+
+// ─── MASTERFILE: SHIFT ──────────────────────────────────────────
+
+// Parse time from description. Handles: "06:00-10:00 / 11:00-15:00", "7:00AM-3:00PM", "12:00NN-8:00PM"
+function parseTimesFromDesc(desc) {
+  if (!desc) return { timeIn: '', timeOut: '' };
+  function toHHMM(ts, mer) {
+    if (!ts) return '';
+    const p = ts.split(':');
+    let h = parseInt(p[0]), m = parseInt(p[1] || '0');
+    if (isNaN(h)) return '';
+    const x = (mer || '').toUpperCase();
+    if ((x === 'PM' || x === 'MN' || x === 'MID') && h < 12) h += 12;
+    if (x === 'AM' && h === 12) h = 0;
+    return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+  }
+  // AM/PM style: "5:00AM-1:00PM", "12:00NN-8:00PM", "1:00PM-9:00PM"
+  const ap = desc.match(/(\d{1,2}:\d{2})\s*(AM|PM|NN)[-\s\/TO]+(\d{1,2}:\d{2})\s*(AM|PM|MN|MID)?/i);
+  if (ap) {
+    const tin = toHHMM(ap[1], ap[2]);
+    const tout = toHHMM(ap[3], ap[4] || 'PM');
+    if (tin && tout) return { timeIn: tin, timeOut: tout };
+  }
+  // 24hr style: grab all HH:MM tokens, first = timeIn, last = timeOut
+  const tokens = [];
+  const re = /(\d{1,2}):(\d{2})/g;
+  let m2;
+  while ((m2 = re.exec(desc)) !== null) {
+    tokens.push(String(parseInt(m2[1])).padStart(2,'0') + ':' + m2[2]);
+  }
+  if (tokens.length >= 2) return { timeIn: tokens[0], timeOut: tokens[tokens.length - 1] };
+  return { timeIn: '', timeOut: '' };
+}
+function loadShiftMaster(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const wb = XLSX.read(ev.target.result, { type: 'binary' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    if (!data.length) { toast('Empty file or unrecognized format', 'error'); return; }
+    STATE.shiftMaster = data.map(row => {
+      const rk = Object.keys(row);
+      const get = (...tries) => {
+        for (const t of tries) {
+          const k = rk.find(k => k.toLowerCase().replace(/[-_ ]/g,'').includes(t.toLowerCase().replace(/[-_ ]/g,'')));
+          if (k !== undefined) return String(row[k]).trim();
+        }
+        return '';
+      };
+      const desc = get('description','desc');
+      const code = get('shfcode','shift code','shiftcode','code');
+
+      // Skip hidden/header rows
+      if (!code || code === 'SHFCODE') return null;
+
+      // Priority 1: use SHF-IN / SHF-OUT columns directly
+      let timeIn  = normalizeTime(get('shf-in','shfin','shift in','sfin','sHFin'));
+      let timeOut = normalizeTime(get('shf-out','shfout','shift out','sfout','sHFout'));
+
+      // Priority 2: parse from description (handles both "HH:MM-HH:MM / HH:MM-HH:MM" and "H:MMAM-H:MMPM")
+      if (!timeIn || !timeOut) {
+        const parsed = parseTimesFromDesc(desc);
+        if (!timeIn)  timeIn  = parsed.timeIn;
+        if (!timeOut) timeOut = parsed.timeOut;
+      }
+
+      // Compute break duration from BRK-START and BRK-END columns
+      const brkStart = normalizeTime(get('brk-start','brkstart','break start','breakstart'));
+      const brkEnd   = normalizeTime(get('brk-end','brkend','break end','breakend'));
+      let breakDur = 1;
+      if (brkStart && brkEnd) {
+        const bsMin = toMinutes(brkStart), beMin = toMinutes(brkEnd);
+        if (bsMin !== null && beMin !== null && beMin > bsMin) {
+          breakDur = (beMin - bsMin) / 60;
+        }
+      }
+
+      const stdHours = parseFloat(get('wrk-hrs','wrkhrs','wrkhr','work hours','total hours','std','standard hours')) || 8;
+
+      return { code, desc, timeIn, timeOut, breakDur, stdHours };
+    }).filter(r => r && r.code && r.code !== 'SHFCODE');
+    const el = document.getElementById('shift-upload-status');
+    el.innerHTML = `<span class="badge badge-green">✓ ${STATE.shiftMaster.length} shift codes loaded</span>`;
+    document.getElementById('shift-save-wrap').style.display = 'block';
+    renderShiftPreview();
+    updateShiftDropdowns();
+    updateDashboard();
+    toast(`Loaded ${STATE.shiftMaster.length} shift codes`, 'success');
+    document.getElementById('status-shift').className = 'badge badge-green';
+    document.getElementById('status-shift').textContent = `${STATE.shiftMaster.length} codes`;
+  };
+  reader.readAsBinaryString(file);
+}
+
+function renderShiftPreview() {
+  const el = document.getElementById('shift-preview');
+  if (!STATE.shiftMaster.length) { el.innerHTML = ''; return; }
+  const rows = STATE.shiftMaster.map((s, i) =>
+    `<tr id="shift-row-${i}">
+      <td class="mono">${s.code}</td>
+      <td style="max-width:160px;white-space:normal;font-size:12px">${s.desc}</td>
+      <td>
+        <input type="text" id="shift-ti-${i}" value="${s.timeIn}" placeholder="HH:MM" maxlength="5"
+          style="padding:4px 8px;font-size:12px;width:80px;font-family:var(--mono)"
+          oninput="fmtMilInput(this)" onchange="saveShiftTime(${i})">
+      </td>
+      <td>
+        <input type="text" id="shift-to-${i}" value="${s.timeOut}" placeholder="HH:MM" maxlength="5"
+          style="padding:4px 8px;font-size:12px;width:80px;font-family:var(--mono)"
+          oninput="fmtMilInput(this)" onchange="saveShiftTime(${i})">
+      </td>
+      <td class="mono">${s.breakDur}h</td>
+      <td class="mono">${s.stdHours}h</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteShiftCode(${i})" title="Delete">✕</button>
+      </td>
+    </tr>`
+  ).join('');
+  el.innerHTML = `<div class="table-wrap" style="max-height:300px;overflow-y:auto"><table>
+    <thead><tr><th>Code</th><th>Description</th><th>Time In</th><th>Time Out</th><th>Break</th><th>Std Hrs</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <p class="text-muted" style="font-size:11px;margin-top:6px">Edit Time In / Out (HH:MM) — changes save automatically. Use <span style="color:var(--danger);font-weight:600">✕</span> to delete a shift.</p>`;
+}
+
+function saveShiftTime(idx) {
+  const tiInput = document.getElementById(`shift-ti-${idx}`);
+  const toInput = document.getElementById(`shift-to-${idx}`);
+  if (!tiInput || !toInput) return;
+  const timeIn = parseMilTime(tiInput.value);
+  const timeOut = parseMilTime(toInput.value);
+  STATE.shiftMaster[idx].timeIn = timeIn;
+  STATE.shiftMaster[idx].timeOut = timeOut;
+  updateShiftDropdowns();
+  toast(`✓ Shift ${STATE.shiftMaster[idx].code} updated`, 'success');
+}
+
+
+
+function deleteShiftCode(idx) {
+  const code = STATE.shiftMaster[idx]?.code;
+  if (!confirm(`Delete shift code "${code}"?`)) return;
+  STATE.shiftMaster.splice(idx, 1);
+  const statusEl = document.getElementById('shift-upload-status');
+  if (STATE.shiftMaster.length) {
+    statusEl.innerHTML = `<span class="badge badge-green">✓ ${STATE.shiftMaster.length} shift code(s) loaded</span>`;
+    document.getElementById('status-shift').className = 'badge badge-green';
+    document.getElementById('status-shift').textContent = `${STATE.shiftMaster.length} codes`;
+    document.getElementById('shift-save-wrap').style.display = 'block';
+  } else {
+    statusEl.innerHTML = '';
+    document.getElementById('status-shift').className = 'badge badge-gray';
+    document.getElementById('status-shift').textContent = 'Not Loaded';
+    document.getElementById('shift-save-wrap').style.display = 'none';
+  }
+  renderShiftPreview();
+  updateShiftDropdowns();
+  updateDashboard();
+  toast(`Shift code "${code}" deleted`, 'success');
+}
+
+// ─── SESSION PERSISTENCE (localStorage) ────────────────────────
+function saveShiftSession() {
+  fbSave();
+  toast('✓ Shift codes saved to record!', 'success');
+  document.getElementById('shift-upload-status').innerHTML =
+    `<span class="badge badge-green">✓ ${STATE.shiftMaster.length} shift codes — saved to record</span>`;
+}
+
+function saveEmpSession() {
+  fbSave();
+  toast('✓ Employee list saved to record!', 'success');
+  document.getElementById('emp-upload-status').innerHTML =
+    `<span class="badge badge-green">✓ ${STATE.employees.length} employees — saved to record</span>`;
+}
+
+function loadSavedSessions() {
+  // Load shift master
+  try {
+    const saved = localStorage.getItem('ppc_shiftMaster');
+    if (saved) {
+      STATE.shiftMaster = JSON.parse(saved);
+      if (STATE.shiftMaster.length) {
+        document.getElementById('shift-upload-status').innerHTML =
+          `<span class="badge badge-green">✓ ${STATE.shiftMaster.length} shift codes — restored from record</span>`;
+        document.getElementById('status-shift').className = 'badge badge-green';
+        document.getElementById('status-shift').textContent = `${STATE.shiftMaster.length} codes`;
+        document.getElementById('shift-save-wrap').style.display = 'block';
+        renderShiftPreview();
+        updateShiftDropdowns();
+      }
+    }
+  } catch(e) {}
+  // Load employees
+  try {
+    const saved = localStorage.getItem('ppc_employees');
+    if (saved) {
+      STATE.employees = JSON.parse(saved);
+      if (STATE.employees.length) {
+        document.getElementById('emp-upload-status').innerHTML =
+          `<span class="badge badge-green">✓ ${STATE.employees.length} employees — restored from record</span>`;
+        document.getElementById('status-emp').className = 'badge badge-green';
+        document.getElementById('status-emp').textContent = `${STATE.employees.length} employees`;
+        document.getElementById('emp-save-wrap').style.display = 'block';
+        renderEmpTable();
+        updateEmpDropdown();
+      }
+    }
+  } catch(e) {}
+  // Load coverage dates
+  try {
+    const savedCov = localStorage.getItem('ppc_coverage');
+    if (savedCov) {
+      const cov = JSON.parse(savedCov);
+      STATE.coverageFrom = cov.from || '';
+      STATE.coverageTo = cov.to || '';
+      if (STATE.coverageFrom) document.getElementById('cov-from').value = STATE.coverageFrom;
+      if (STATE.coverageTo) document.getElementById('cov-to').value = STATE.coverageTo;
+      if (STATE.coverageFrom && STATE.coverageTo) {
+        const el = document.getElementById('status-coverage');
+        el.className = 'badge badge-green';
+        el.textContent = STATE.coverageFrom + ' → ' + STATE.coverageTo;
+      }
+    }
+  } catch(e) {}
+  // Load time logs
+  try {
+    const savedLogs = localStorage.getItem('ppc_logs');
+    if (savedLogs) STATE.logs = JSON.parse(savedLogs);
+  } catch(e) {}
+  // Load report history
+  try {
+    const savedRpt = localStorage.getItem('ppc_reportHistory');
+    if (savedRpt) STATE.reportHistory = JSON.parse(savedRpt);
+  } catch(e) {}
+  // Load leave records
+  try {
+    const savedLeave = localStorage.getItem('ppc_leave');
+    if (savedLeave) STATE.leave = JSON.parse(savedLeave);
+  } catch(e) {}
+  updateDashboard();
+}
+
+
+
+
+// ─── FIREBASE SYNC ──────────────────────────────────────────────────
+const FB_URL = 'https://carltress-8263a-default-rtdb.firebaseio.com/ppc_timekeeping.json';
+
+let _fbSyncing = false;
+function setSyncDot(state){ // 'ok'|'syncing'|'error'
+  const dot = document.getElementById('syncDot');
+  if(!dot) return;
+  dot.title = state==='ok'?'Synced to cloud':state==='syncing'?'Syncing...':'Sync error';
+  dot.style.background = state==='ok'?'#22c55e':state==='syncing'?'#f59e0b':'#ef4444';
+}
+
+let _fbAvailable = null; // null=unknown, true=ok, false=blocked
+
+async function checkFbAvailable(){
+  if(_fbAvailable !== null) return _fbAvailable;
+  try {
+    const r = await fetch(FB_URL, {method:'GET', signal: AbortSignal.timeout(4000)});
+    const txt = await r.text();
+    _fbAvailable = !txt.includes('not in allowlist') && !txt.includes('Permission denied');
+  } catch(e){ _fbAvailable = false; }
+  if(!_fbAvailable){
+    setSyncDot('error');
+    const dot = document.getElementById('syncDot');
+    if(dot) dot.title = 'Offline mode — data saved locally only';
+  }
+  return _fbAvailable;
+}
+
+async function cloudPush(){
+  if(_fbSyncing) return;
+  if(_fbAvailable === false) return; // silently skip if known unavailable
+  _fbSyncing = true;
+  setSyncDot('syncing');
+  try {
+    const ok = await checkFbAvailable();
+    if(!ok){ _fbSyncing=false; return; }
+    const payload = {
+      shiftMaster: STATE.shiftMaster,
+      employees:   STATE.employees,
+      logs:        STATE.logs,
+      leave:       STATE.leave,
+      coverage:    {from: STATE.coverageFrom, to: STATE.coverageTo},
+      reportHistory: STATE.reportHistory,
+      _ts: Date.now()
+    };
+    const r = await fetch(FB_URL, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000)
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    setSyncDot('ok');
+  } catch(err){
+    _fbAvailable = false;
+    setSyncDot('error');
+    const dot = document.getElementById('syncDot');
+    if(dot) dot.title = 'Offline mode — data saved locally only';
+  }
+  _fbSyncing = false;
+}
+
+async function cloudPull(){
+  if(_fbAvailable === false) return; // silently skip if known unavailable
+  setSyncDot('syncing');
+  try {
+    const r = await fetch(FB_URL, {signal: AbortSignal.timeout(6000)});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const txt = await r.text();
+    if(txt.includes('not in allowlist') || txt.includes('Permission denied')){
+      _fbAvailable = false;
+      setSyncDot('error');
+      const dot = document.getElementById('syncDot');
+      if(dot) dot.title = 'Offline mode — data saved locally only';
+      return;
+    }
+    const data = JSON.parse(txt);
+    if(!data){ setSyncDot('ok'); return; }
+    if(Array.isArray(data.shiftMaster)) STATE.shiftMaster = data.shiftMaster;
+    if(Array.isArray(data.employees))   STATE.employees   = data.employees;
+    if(data.logs && typeof data.logs==='object') STATE.logs = data.logs;
+    if(Array.isArray(data.leave))       STATE.leave       = data.leave;
+    if(Array.isArray(data.reportHistory)) STATE.reportHistory = data.reportHistory;
+    if(data.coverage){
+      STATE.coverageFrom = data.coverage.from || '';
+      STATE.coverageTo   = data.coverage.to   || '';
+    }
+    try {
+      localStorage.setItem('ppc_shiftMaster',    JSON.stringify(STATE.shiftMaster));
+      localStorage.setItem('ppc_employees',       JSON.stringify(STATE.employees));
+      localStorage.setItem('ppc_logs',            JSON.stringify(STATE.logs));
+      localStorage.setItem('ppc_leave',           JSON.stringify(STATE.leave));
+      localStorage.setItem('ppc_reportHistory',   JSON.stringify(STATE.reportHistory));
+      localStorage.setItem('ppc_coverage',        JSON.stringify({from:STATE.coverageFrom, to:STATE.coverageTo}));
+    } catch(e){}
+    _fbAvailable = true;
+    setSyncDot('ok');
+  } catch(err){
+    _fbAvailable = false;
+    setSyncDot('error');
+    const dot = document.getElementById('syncDot');
+    if(dot) dot.title = 'Offline mode — data saved locally only';
+  }
+}
+
+function fbSave(){
+  // Save to localStorage first (fast), then push to Firebase
+  try {
+    localStorage.setItem('ppc_logs',          JSON.stringify(STATE.logs));
+    localStorage.setItem('ppc_shiftMaster',   JSON.stringify(STATE.shiftMaster));
+    localStorage.setItem('ppc_employees',     JSON.stringify(STATE.employees));
+    localStorage.setItem('ppc_leave',         JSON.stringify(STATE.leave));
+    localStorage.setItem('ppc_reportHistory', JSON.stringify(STATE.reportHistory));
+    localStorage.setItem('ppc_coverage',      JSON.stringify({from:STATE.coverageFrom, to:STATE.coverageTo}));
+  } catch(e){}
+  cloudPush();
+}
+
+// Poll every 20 seconds
+setInterval(cloudPull, 20000);
+// Push preloaded data on first run
+setTimeout(()=>{ if(STATE.employees.length) cloudPush(); }, 3000);
+
+// ─── MASTERFILE: EMPLOYEES ──────────────────────────────────────
+function loadEmpMaster(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const wb = XLSX.read(ev.target.result, { type: 'binary' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    STATE.employees = data.map(row => {
+      const rk = Object.keys(row);
+      const get = (...tries) => {
+        for (const t of tries) {
+          const k = rk.find(k => k.toLowerCase().includes(t));
+          if (k !== undefined) return String(row[k]).trim();
+        }
+        return '';
+      };
+      return { id: get('id','emp id','empid','employee id'), name: get('name','emp name','empname','employee name') };
+    }).filter(r => r.id);
+    // Dedup
+    const seen = new Set();
+    STATE.employees = STATE.employees.filter(e => { if (seen.has(e.id)) return false; seen.add(e.id); return true; });
+    document.getElementById('emp-upload-status').innerHTML =
+      `<span class="badge badge-green">✓ ${STATE.employees.length} employees loaded</span>`;
+    document.getElementById('status-emp').className = 'badge badge-green';
+    document.getElementById('status-emp').textContent = `${STATE.employees.length} employees`;
+    document.getElementById('emp-save-wrap').style.display = 'block';
+    renderEmpTable();
+    updateEmpDropdown();
+    updateDashboard();
+    toast(`Loaded ${STATE.employees.length} employees`, 'success');
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ─── EMPLOYEES MANAGEMENT ───────────────────────────────────────
+function addEmployee() {
+  const id = document.getElementById('new-emp-id').value.trim();
+  const name = document.getElementById('new-emp-name').value.trim();
+  if (!id || !name) { toast('Enter both Employee ID and Name', 'error'); return; }
+  if (STATE.employees.find(e => e.id === id)) { toast('Employee ID already exists', 'error'); return; }
+  STATE.employees.push({ id, name });
+  document.getElementById('new-emp-id').value = '';
+  document.getElementById('new-emp-name').value = '';
+  renderEmpTable();
+  updateEmpDropdown();
+  updateDashboard();
+  toast(`Added: ${name}`, 'success');
+}
+
+function deleteEmployee(id) {
+  if (!confirm(`Delete employee ${id}?`)) return;
+  STATE.employees = STATE.employees.filter(e => e.id !== id);
+  delete STATE.logs[id];
+  renderEmpTable();
+  updateEmpDropdown();
+  updateDashboard();
+  toast('Employee removed', 'success');
+}
+
+function renderEmpTable() {
+  const q = document.getElementById('emp-search').value.toLowerCase();
+  const list = STATE.employees.filter(e =>
+    e.id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('emp-tbody');
+  if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No employees found</td></tr>`; return; }
+  tbody.innerHTML = list.map((e, i) =>
+    `<tr>
+      <td class="text-muted">${i+1}</td>
+      <td class="mono">${e.id}</td>
+      <td>${e.name}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">✕ Remove</button></td>
+    </tr>`
+  ).join('');
+}
+
+function updateEmpDropdown() {
+  const sel = document.getElementById('emp-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select Employee —</option>' +
+    STATE.employees.map(e => `<option value="${e.id}">${e.id} — ${e.name}</option>`).join('');
+  if (cur) sel.value = cur;
+  // reports filter
+  populateReportFilter();
+}
+
+// ─── COVERAGE & SELECTION ────────────────────────────────────────
+function updateCoverage() {
+  STATE.coverageFrom = document.getElementById('cov-from').value;
+  STATE.coverageTo = document.getElementById('cov-to').value;
+  try { localStorage.setItem('ppc_coverage', JSON.stringify({from: STATE.coverageFrom, to: STATE.coverageTo})); } catch(e) {}
+  const el = document.getElementById('status-coverage');
+  if (STATE.coverageFrom && STATE.coverageTo) {
+    el.className = 'badge badge-green';
+    el.textContent = `${STATE.coverageFrom} → ${STATE.coverageTo}`;
+  }
+  // Refresh coverage banner if an employee is already shown
+  if (STATE.selectedEmpId) {
+    const banner = document.getElementById('log-coverage-banner');
+    const rangeLabel = document.getElementById('log-coverage-range');
+    if (banner && rangeLabel) {
+      if (STATE.coverageFrom && STATE.coverageTo) {
+        const fmt = d => { const [y,m,day] = d.split('-'); return `${m}/${day}/${y}`; };
+        rangeLabel.textContent = fmt(STATE.coverageFrom) + '  →  ' + fmt(STATE.coverageTo);
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    // Auto-fill new coverage dates if log is empty
+    if (STATE.coverageFrom && STATE.coverageTo && (!STATE.logs[STATE.selectedEmpId] || STATE.logs[STATE.selectedEmpId].length === 0)) {
+      _autoFillCoverage();
+    }
+  }
+}
+
+function onEmpSelect() {
+  const val = document.getElementById('emp-select').value;
+  STATE.selectedEmpId = val;
+  const nameDisplay = document.getElementById('emp-name-display');
+  if (val) {
+    const emp = STATE.employees.find(e => e.id === val);
+    if (emp) {
+      nameDisplay.style.cssText = 'display:flex!important;align-items:center;gap:8px;margin-top:8px';
+      nameDisplay.innerHTML = `<span class="text-muted" style="font-size:12px">Employee:</span><span class="badge badge-blue">${emp.name}</span>`;
+      document.getElementById('status-selected').className = 'badge badge-blue';
+      document.getElementById('status-selected').textContent = emp.name;
+    }
+    renderLogEntryCard();
+  } else {
+    nameDisplay.style.cssText = 'display:none!important';
+    document.getElementById('log-entry-card').style.display = 'none';
+  }
+}
+
+// ─── SHIFT DROPDOWNS ─────────────────────────────────────────────
+function updateShiftDropdowns() {
+  document.querySelectorAll('.shift-select').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— Shift —</option>' +
+      STATE.shiftMaster.map(s => `<option value="${s.code}">${s.code} — ${s.desc}</option>`).join('');
+    if (cur) sel.value = cur;
+  });
+}
+
+// ─── LOG ENTRY ───────────────────────────────────────────────────
+function renderLogEntryCard() {
+  if (!STATE.selectedEmpId) return;
+  const emp = STATE.employees.find(e => e.id === STATE.selectedEmpId);
+  document.getElementById('log-entry-card').style.display = 'block';
+  document.getElementById('log-emp-label').textContent = emp ? `${emp.id} — ${emp.name}` : STATE.selectedEmpId;
+
+  // Show coverage date range banner
+  const banner = document.getElementById('log-coverage-banner');
+  const rangeLabel = document.getElementById('log-coverage-range');
+  if (STATE.coverageFrom && STATE.coverageTo) {
+    const fmt = d => { const [y,m,day] = d.split('-'); return `${m}/${day}/${y}`; };
+    rangeLabel.textContent = `${fmt(STATE.coverageFrom)}  \u2192  ${fmt(STATE.coverageTo)}`;
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  if (!STATE.logs[STATE.selectedEmpId]) STATE.logs[STATE.selectedEmpId] = [];
+
+  // Auto-fill coverage dates if none exist yet
+  if (STATE.coverageFrom && STATE.coverageTo && STATE.logs[STATE.selectedEmpId].length === 0) {
+    _autoFillCoverage();
+  } else {
+    renderLogRows();
+  }
+}
+
+function renderLogRows() {
+  const rows = STATE.logs[STATE.selectedEmpId] || [];
+  const container = document.getElementById('log-rows-container');
+
+  // Gather leave entries for this employee
+  const empLeave = STATE.leave.filter(l => l.empId === STATE.selectedEmpId);
+  // Build a map: date -> leave entry (use last one if multiple per day)
+  const leaveByDate = {};
+  empLeave.forEach(l => { leaveByDate[l.date] = l; });
+
+  if (!rows.length && !Object.keys(leaveByDate).length) {
+    container.innerHTML = `<div class="empty-state">No entries. Set coverage dates above to auto-populate.</div>`;
+    recalcTotals();
+    return;
+  }
+  container.innerHTML = rows.map((r, i) => buildLogRow(r, i, leaveByDate)).join('');
+  updateShiftDropdowns();
+  recalcTotals();
+}
+
+function buildLogRow(r, i, leaveByDate) {
+  leaveByDate = leaveByDate || {};
+  const shift = r.shiftCode ? STATE.shiftMaster.find(s => s.code === r.shiftCode) : null;
+  const comp = computeRow(r, shift);
+
+  // Day of week from date
+  const dateIn = r.dateIn || r.date || '';
+  const dayStr = dateIn ? new Date(dateIn + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase() : '—';
+
+  // Shift info — code only
+  const shiftCode = r.shiftCode || '';
+  const shftHrs = shift ? shift.stdHours.toFixed(2) : (shiftCode ? '—' : '.00');
+
+  // Check if this date has a leave entry
+  const leaveEntry = dateIn ? leaveByDate[dateIn] : null;
+  const leaveTypeLabel = { VL:'VL', SL:'SL', EL:'EL', ML:'ML', PL:'PL', OL:'OL' };
+  const leaveTypeFull  = { VL:'Vacation Leave', SL:'Sick Leave', EL:'Emergency Leave', ML:'Maternity Leave', PL:'Paternity Leave', OL:'Other Leave' };
+
+  // Remark — if leave exists on this date, show leave type; else normal logic
+  let remark = '';
+  let remarkColor = '';
+  let isOnLeave = false;
+
+  if (leaveEntry && !r.timeIn && !r.timeOut) {
+    // Fully on leave (no actual time log)
+    isOnLeave = true;
+    remark = leaveTypeLabel[leaveEntry.type] || leaveEntry.type;
+    remarkColor = 'color:var(--info)';
+  } else if (leaveEntry && (r.timeIn || r.timeOut)) {
+    // Has actual time + leave (partial leave / half-day)
+    remark = (leaveTypeLabel[leaveEntry.type] || leaveEntry.type) + '*';
+    remarkColor = 'color:var(--info)';
+  } else if (!r.timeIn && !r.timeOut) {
+    remark = 'ABSENT';
+    remarkColor = 'color:var(--danger)';
+  } else if (r.timeIn && r.timeOut) {
+    remark = 'PRESENT';
+    remarkColor = 'color:var(--success)';
+  } else {
+    remark = 'INCOMPLETE';
+    remarkColor = 'color:var(--warn)';
+  }
+
+  // Computed values
+  const regHrs  = isOnLeave ? leaveEntry.hours.toFixed(2) : (comp.hours > 0 ? comp.hours.toFixed(2) : '.00');
+  const otHrs   = comp.ot > 0 ? (comp.ot / 60).toFixed(2) : '—';
+  const lateHrs = comp.late > 0 ? (comp.late / 60).toFixed(2) : '—';
+  const utHrs   = comp.ut > 0 ? (comp.ut / 60).toFixed(2) : '—';
+  // Abs hrs: only if absent AND no leave covering it
+  const absHrs  = (!r.timeIn && !r.timeOut && shift && !leaveEntry) ? shift.stdHours.toFixed(2) : '—';
+
+  const hoursColor = (isOnLeave || comp.hours > 0) ? 'color:var(--success)' : 'color:var(--text3)';
+  const otColor    = comp.ot > 0 ? 'color:var(--info)' : 'color:var(--text3)';
+  const lateColor  = comp.late > 0 ? 'color:var(--danger)' : 'color:var(--text3)';
+  const utColor    = comp.ut > 0 ? 'color:var(--warn)' : 'color:var(--text3)';
+  const absColor   = absHrs !== '—' ? 'color:var(--accent)' : 'color:var(--text3)';
+
+  // Leave badge tooltip
+  const leaveTooltip = leaveEntry ? ` title="${leaveTypeFull[leaveEntry.type]||leaveEntry.type}${leaveEntry.remarks ? ' — '+leaveEntry.remarks : ''}"` : '';
+
+  // Row background tint if on leave
+  const rowBg = isOnLeave ? 'background:rgba(37,99,235,0.04);' : (leaveEntry ? 'background:rgba(37,99,235,0.02);' : '');
+
+  const shiftOpts = '<option value="">— Shift —</option>' +
+    STATE.shiftMaster.map(s => `<option value="${s.code}" ${r.shiftCode===s.code?'selected':''}>${s.code}</option>`).join('');
+
+  return `<div class="log-row" data-idx="${i}" style="${rowBg}">
+    <input type="date" value="${dateIn}" onchange="updateLog(${i},'dateIn',this.value)" style="padding:4px 5px;font-size:11px;width:100%">
+    <div class="log-computed" style="font-size:11px;color:var(--text2);font-weight:600">${dayStr}</div>
+    <select class="shift-select" onchange="updateLog(${i},'shiftCode',this.value)" style="padding:4px 5px;font-size:11px;width:100%">${shiftOpts}</select>
+    <div class="log-computed" style="font-size:11px;color:var(--text2)">${shftHrs}</div>
+    <input type="text" value="${r.timeIn||''}" placeholder="HH:MM" maxlength="5" onchange="updateLog(${i},'timeIn',parseMilTime(this.value))" oninput="fmtMilInput(this)" style="padding:4px 5px;font-size:11px;font-family:var(--mono);letter-spacing:1px;width:100%">
+    <input type="text" value="${r.timeOut||''}" placeholder="HH:MM" maxlength="5" onchange="updateLog(${i},'timeOut',parseMilTime(this.value))" oninput="fmtMilInput(this)" style="padding:4px 5px;font-size:11px;font-family:var(--mono);letter-spacing:1px;width:100%">
+    <div class="log-computed" style="font-size:11px;font-weight:600;${remarkColor}"${leaveTooltip}>${remark}${leaveEntry ? ' <span style="font-size:9px;opacity:0.7;font-weight:400">('+leaveEntry.hours+'h)</span>' : ''}</div>
+    <div class="log-computed" style="${hoursColor};font-size:11px">${regHrs}</div>
+    <div class="log-computed" style="${otColor};font-size:11px">${otHrs}</div>
+    <div class="log-computed" style="${lateColor};font-size:11px">${lateHrs}</div>
+    <div class="log-computed" style="${utColor};font-size:11px">${utHrs}</div>
+    <div class="log-computed" style="${absColor};font-size:11px">${absHrs}</div>
+    <button class="remove-log" onclick="removeLog(${i})">✕</button>
+  </div>`;
+}
+
+function addLogRow() {
+  if (!STATE.selectedEmpId) { toast('Select an employee first', 'error'); return; }
+  if (!STATE.logs[STATE.selectedEmpId]) STATE.logs[STATE.selectedEmpId] = [];
+  const rows = STATE.logs[STATE.selectedEmpId];
+  let nextDate = '';
+  if (rows.length) {
+    const last = rows[rows.length-1].dateIn || rows[rows.length-1].date;
+    if (last) {
+      const d = new Date(last);
+      d.setDate(d.getDate()+1);
+      nextDate = d.toISOString().slice(0,10);
+    }
+  } else if (STATE.coverageFrom) {
+    nextDate = STATE.coverageFrom;
+  }
+  rows.push({ dateIn: nextDate, dateOut: nextDate, timeIn: '', timeOut: '', shiftCode: '' });
+  renderLogRows();
+}
+
+function _autoFillCoverage() {
+  if (!STATE.selectedEmpId || !STATE.coverageFrom || !STATE.coverageTo) { renderLogRows(); return; }
+  const from = new Date(STATE.coverageFrom);
+  const to = new Date(STATE.coverageTo);
+  if (to < from) { renderLogRows(); return; }
+  if (!STATE.logs[STATE.selectedEmpId]) STATE.logs[STATE.selectedEmpId] = [];
+  const rows = STATE.logs[STATE.selectedEmpId];
+  const existingDates = new Set(rows.map(r => r.dateIn || r.date));
+  const d = new Date(from);
+  while (d <= to) {
+    const dateStr = d.toISOString().slice(0,10);
+    if (!existingDates.has(dateStr)) {
+      rows.push({ dateIn: dateStr, dateOut: dateStr, timeIn: '', timeOut: '', shiftCode: '' });
+    }
+    d.setDate(d.getDate()+1);
+  }
+  rows.sort((a,b) => (a.dateIn||a.date||'').localeCompare(b.dateIn||b.date||''));
+  renderLogRows();
+  saveLogsToStorage();
+}
+
+function clearAllLogs() {
+  if (!STATE.selectedEmpId) return;
+  if (!confirm('Clear all time log entries for this employee?')) return;
+  STATE.logs[STATE.selectedEmpId] = [];
+  renderLogRows();
+  updateDashboard();
+  saveLogsToStorage();
+  toast('All entries cleared', 'success');
+}
+
+function fillCoverageDates() {
+  _autoFillCoverage();
+}
+
+function updateLog(idx, field, val) {
+  if (!STATE.selectedEmpId) return;
+  const rows = STATE.logs[STATE.selectedEmpId];
+  if (!rows || !rows[idx]) return;
+  rows[idx][field] = val;
+  // Auto-set dateOut = dateIn when dateIn changes and dateOut is empty or same
+  if (field === 'dateIn') {
+    const r = rows[idx];
+    if (!r.dateOut || r.dateOut === '' || r.dateOut === (r.dateIn)) {
+      rows[idx].dateOut = val;
+      // update the dateOut input in DOM
+      const rowEl = document.querySelector(`.log-row[data-idx="${idx}"]`);
+      if (rowEl) {
+        const dateOuts = rowEl.querySelectorAll('input[type=date]');
+        if (dateOuts[1]) dateOuts[1].value = val;
+      }
+    }
+  }
+  const rowEl = document.querySelector(`.log-row[data-idx="${idx}"]`);
+  if (rowEl) {
+    const r = rows[idx];
+    const shift = r.shiftCode ? STATE.shiftMaster.find(s => s.code === r.shiftCode) : null;
+    const comp = computeRow(r, shift);
+    const cells = rowEl.querySelectorAll('.log-computed');
+    // cells[0]=day, [1]=shftHrs, [2]=remark, [3]=regHrs, [4]=OT, [5]=late, [6]=ut, [7]=abs
+    const dateIn = r.dateIn || r.date || '';
+    const dayStr = dateIn ? new Date(dateIn + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase() : '—';
+    if (cells[0]) cells[0].textContent = dayStr;
+    const shftHrs = shift ? shift.stdHours.toFixed(2) : '.00';
+    if (cells[1]) cells[1].textContent = shftHrs;
+    // Build leave map for remark display
+    const empLeave2 = STATE.leave.filter(l => l.empId === STATE.selectedEmpId);
+    const leaveByDate2 = {};
+    empLeave2.forEach(l => { leaveByDate2[l.date] = l; });
+    const dateIn2 = r.dateIn || r.date || '';
+    const leaveEntry2 = dateIn2 ? leaveByDate2[dateIn2] : null;
+    const leaveTypeLabel2 = { VL:'VL', SL:'SL', EL:'EL', ML:'ML', PL:'PL', OL:'OL' };
+    let remark, remarkCol;
+    if (leaveEntry2 && !r.timeIn && !r.timeOut) {
+      remark = (leaveTypeLabel2[leaveEntry2.type]||leaveEntry2.type) + ' <span style="font-size:9px;opacity:0.7;font-weight:400">('+leaveEntry2.hours+'h)</span>';
+      remarkCol = 'var(--info)';
+    } else if (leaveEntry2 && (r.timeIn || r.timeOut)) {
+      remark = (leaveTypeLabel2[leaveEntry2.type]||leaveEntry2.type) + '* <span style="font-size:9px;opacity:0.7;font-weight:400">('+leaveEntry2.hours+'h)</span>';
+      remarkCol = 'var(--info)';
+    } else {
+      remark = (!r.timeIn && !r.timeOut) ? 'ABSENT' : (r.timeIn && r.timeOut) ? 'PRESENT' : 'INCOMPLETE';
+      remarkCol = remark==='ABSENT'?'var(--danger)':remark==='PRESENT'?'var(--success)':'var(--warn)';
+    }
+    if (cells[2]) { cells[2].innerHTML = remark; cells[2].style.color = remarkCol; }
+    if (cells[3]) { cells[3].textContent = comp.hours > 0 ? comp.hours.toFixed(2) : '.00'; cells[3].style.color = comp.hours > 0 ? 'var(--success)' : 'var(--text3)'; }
+    if (cells[4]) { cells[4].textContent = comp.ot > 0 ? (comp.ot/60).toFixed(2) : '—'; cells[4].style.color = comp.ot > 0 ? 'var(--info)' : 'var(--text3)'; }
+    if (cells[5]) { cells[5].textContent = comp.late > 0 ? (comp.late/60).toFixed(2) : '—'; cells[5].style.color = comp.late > 0 ? 'var(--danger)' : 'var(--text3)'; }
+    if (cells[6]) { cells[6].textContent = comp.ut > 0 ? (comp.ut/60).toFixed(2) : '—'; cells[6].style.color = comp.ut > 0 ? 'var(--warn)' : 'var(--text3)'; }
+    const absHrs = (!r.timeIn && !r.timeOut && shift) ? shift.stdHours.toFixed(2) : '—';
+    if (cells[7]) { cells[7].textContent = absHrs; cells[7].style.color = absHrs !== '—' ? 'var(--accent)' : 'var(--text3)'; }
+  }
+  recalcTotals();
+  updateDashboard();
+  saveLogsToStorage();
+}
+
+function removeLog(idx) {
+  if (!STATE.selectedEmpId) return;
+  STATE.logs[STATE.selectedEmpId].splice(idx, 1);
+  renderLogRows();
+  saveLogsToStorage();
+}
+
+// ─── MILITARY TIME HELPERS ───────────────────────────────────────
+function parseMilTime(val) {
+  if (!val) return '';
+  val = val.replace(/[^0-9]/g, '');
+  if (val.length === 3) val = '0' + val;
+  if (val.length === 4) return val.slice(0,2) + ':' + val.slice(2);
+  if (val.length >= 2 && val.includes(':')) return val;
+  return val;
+}
+
+function fmtMilInput(el) {
+  let v = el.value.replace(/[^0-9]/g, '');
+  if (v.length > 4) v = v.slice(0,4);
+  if (v.length >= 3) el.value = v.slice(0,2) + ':' + v.slice(2);
+  else el.value = v;
+}
+
+// ─── COMPUTATION ENGINE ──────────────────────────────────────────
+function toMinutes(timeStr) {
+  if (!timeStr) return null;
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+
+function normalizeTime(t) {
+  if (!t) return '';
+  t = String(t).trim();
+  // Handle "8:00 AM" style
+  const ampm = t.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (ampm) {
+    let h = parseInt(ampm[1]);
+    const m = parseInt(ampm[2]);
+    const per = ampm[3].toUpperCase();
+    if (per === 'PM' && h < 12) h += 12;
+    if (per === 'AM' && h === 12) h = 0;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
+  // Already HH:MM
+  if (/^\d{1,2}:\d{2}$/.test(t)) {
+    const [h,m] = t.split(':');
+    return `${String(parseInt(h)).padStart(2,'0')}:${m}`;
+  }
+  return t;
+}
+
+function computeRow(row, shift) {
+  const result = { hours: 0, late: 0, ut: 0, ot: 0 };
+  if (!row.timeIn || !row.timeOut) return result;
+
+  // Build full datetime strings for in and out
+  const dateIn = row.dateIn || row.date || '';
+  const dateOut = row.dateOut || row.date || '';
+
+  let workedMinutes;
+  if (dateIn && dateOut) {
+    // Use actual dates for accurate overnight calculation
+    const dtIn = new Date(`${dateIn}T${row.timeIn}`);
+    const dtOut = new Date(`${dateOut}T${row.timeOut}`);
+    if (isNaN(dtIn) || isNaN(dtOut) || dtOut <= dtIn) return result;
+    workedMinutes = (dtOut - dtIn) / 60000;
+  } else {
+    // Fallback: time-only, handle overnight by detecting timeOut < timeIn
+    const inMin = toMinutes(row.timeIn);
+    const outMin = toMinutes(row.timeOut);
+    if (inMin === null || outMin === null) return result;
+    workedMinutes = outMin >= inMin ? outMin - inMin : (1440 - inMin) + outMin;
+  }
+
+  if (workedMinutes <= 0) return result;
+
+  // Deduct break if worked > 5 hours (300 min)
+  const breakDur = shift ? (shift.breakDur || 1) : 1;
+  if (workedMinutes > 300) workedMinutes -= breakDur * 60;
+
+  result.hours = workedMinutes / 60;
+
+  if (shift) {
+    const stdIn = toMinutes(shift.timeIn);
+    const stdOut = toMinutes(shift.timeOut);
+    const stdHours = shift.stdHours;
+
+    // Late: employee arrived after standard time in
+    const inMin = toMinutes(row.timeIn);
+    if (stdIn !== null && inMin > stdIn) {
+      result.late = inMin - stdIn;
+    }
+
+    // Undertime: employee left before standard time out (compare time-of-day)
+    const outMin = toMinutes(row.timeOut);
+    // For overnight shifts stdOut may be early morning (e.g. 06:00)
+    // Only flag undertime if shift is NOT overnight OR if outMin < stdOut same day
+    const isOvernightShift = stdOut !== null && stdIn !== null && stdOut < stdIn;
+    if (stdOut !== null) {
+      if (!isOvernightShift && outMin < stdOut) {
+        result.ut = stdOut - outMin;
+      } else if (isOvernightShift && outMin < stdOut) {
+        result.ut = stdOut - outMin;
+      }
+    }
+
+    // Overtime: worked beyond standard hours
+    const stdMinutes = stdHours * 60;
+    if (workedMinutes > stdMinutes) {
+      result.ot = workedMinutes - stdMinutes;
+    }
+  }
+  return result;
+}
+
+function recalcTotals() {
+  if (!STATE.selectedEmpId) return;
+  const rows = STATE.logs[STATE.selectedEmpId] || [];
+  // Build leave map for this employee
+  const empLeave = STATE.leave.filter(l => l.empId === STATE.selectedEmpId);
+  const leaveByDate = {};
+  empLeave.forEach(l => { leaveByDate[l.date] = l; });
+
+  let totHours = 0, totLate = 0, totUt = 0, totOt = 0, totAbsHrs = 0;
+  rows.forEach(r => {
+    const shift = r.shiftCode ? STATE.shiftMaster.find(s => s.code === r.shiftCode) : null;
+    const c = computeRow(r, shift);
+    const dateIn = r.dateIn || r.date || '';
+    const leaveEntry = dateIn ? leaveByDate[dateIn] : null;
+
+    if (leaveEntry && !r.timeIn && !r.timeOut) {
+      // On leave — count leave hours as reg hours, no absent
+      totHours += leaveEntry.hours;
+    } else {
+      totHours += c.hours;
+      if (!r.timeIn && !r.timeOut && shift && !leaveEntry) totAbsHrs += shift.stdHours;
+    }
+    totLate += c.late;
+    totUt += c.ut;
+    totOt += c.ot;
+  });
+  document.getElementById('tot-hours').textContent = totHours.toFixed(2);
+  document.getElementById('tot-ot').textContent = (totOt / 60).toFixed(2);
+  document.getElementById('tot-late').textContent = (totLate / 60).toFixed(2);
+  document.getElementById('tot-ut').textContent = (totUt / 60).toFixed(2);
+  document.getElementById('tot-abs').textContent = totAbsHrs.toFixed(2);
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────
+function updateDashboard() {
+  document.getElementById('stat-emp').textContent = STATE.employees.length;
+  document.getElementById('stat-shifts').textContent = STATE.shiftMaster.length;
+  const totalLogs = Object.values(STATE.logs).reduce((s, rows) => s + rows.length, 0);
+  document.getElementById('stat-logs').textContent = totalLogs;
+  if (STATE.coverageFrom && STATE.coverageTo) {
+    const from = new Date(STATE.coverageFrom);
+    const to = new Date(STATE.coverageTo);
+    const days = Math.round((to - from) / 86400000) + 1;
+    document.getElementById('stat-days').textContent = days;
+  }
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────────
+function populateReportFilter() {
+  const sel = document.getElementById('rpt-emp-filter');
+  sel.innerHTML = '<option value="all">All Employees</option>' +
+    STATE.employees.map(e => `<option value="${e.id}">${e.id} — ${e.name}</option>`).join('');
+}
+
+function applyReportCoverageDates() {
+  if (!STATE.coverageFrom || !STATE.coverageTo) { toast('Set coverage dates in Time Log tab first', 'error'); return; }
+  document.getElementById('rpt-date-from').value = STATE.coverageFrom;
+  document.getElementById('rpt-date-to').value = STATE.coverageTo;
+  toast('Coverage dates applied to report filter', 'success');
+}
+
+function buildSummary() {
+  const empFilter = document.getElementById('rpt-emp-filter').value;
+  const sortBy = document.getElementById('rpt-sort').value;
+  const rptFrom = document.getElementById('rpt-date-from').value;
+  const rptTo = document.getElementById('rpt-date-to').value;
+
+  const emps = empFilter === 'all' ? STATE.employees : STATE.employees.filter(e => e.id === empFilter);
+  const rows = [];
+
+  // Compute expected days in the filtered range
+  let expectedDays = 0;
+  const filterFrom = rptFrom || STATE.coverageFrom;
+  const filterTo = rptTo || STATE.coverageTo;
+  if (filterFrom && filterTo) {
+    expectedDays = Math.round((new Date(filterTo) - new Date(filterFrom)) / 86400000) + 1;
+  }
+
+  emps.forEach(emp => {
+    let allLogs = STATE.logs[emp.id] || [];
+    // Apply date range filter to logs
+    const logs = allLogs.filter(r => {
+      const d = r.dateIn || r.date || '';
+      if (!d) return true;
+      if (filterFrom && d < filterFrom) return false;
+      if (filterTo && d > filterTo) return false;
+      return true;
+    });
+
+    // Build leave map for this employee within the date range
+    const empLeave = STATE.leave.filter(l => {
+      if (l.empId !== emp.id) return false;
+      if (filterFrom && l.date < filterFrom) return false;
+      if (filterTo && l.date > filterTo) return false;
+      return true;
+    });
+    const leaveByDate = {};
+    empLeave.forEach(l => { leaveByDate[l.date] = l; });
+
+    let totHours = 0, totLate = 0, totUt = 0, totOt = 0, daysPresent = 0;
+    logs.forEach(r => {
+      const shift = r.shiftCode ? STATE.shiftMaster.find(s => s.code === r.shiftCode) : null;
+      const c = computeRow(r, shift);
+      const dateIn = r.dateIn || r.date || '';
+      const leaveEntry = dateIn ? leaveByDate[dateIn] : null;
+
+      if (leaveEntry && !r.timeIn && !r.timeOut) {
+        // Fully on leave — counts as present, add leave hours
+        daysPresent++;
+        totHours += leaveEntry.hours;
+      } else {
+        if (c.hours > 0) daysPresent++;
+        totHours += c.hours;
+        // If has actual time + leave on same day, add leave hours on top
+        if (leaveEntry && (r.timeIn || r.timeOut)) totHours += leaveEntry.hours;
+      }
+      totLate += c.late;
+      totUt += c.ut;
+      totOt += c.ot;
+    });
+
+    const absences = Math.max(0, expectedDays - daysPresent);
+    const absHrs   = absences * 8;
+    // Convert late/ut/ot to hours for storage
+    rows.push({ emp, totHours, totLate: totLate/60, totUt: totUt/60, totOt: totOt/60, daysPresent, absences, absHrs, filterFrom, filterTo });
+  });
+
+  if (sortBy === 'id') rows.sort((a,b) => a.emp.id.localeCompare(b.emp.id));
+  if (sortBy === 'name') rows.sort((a,b) => a.emp.name.localeCompare(b.emp.name));
+  if (sortBy === 'hours') rows.sort((a,b) => b.totHours - a.totHours);
+  if (sortBy === 'late') rows.sort((a,b) => b.totLate - a.totLate);
+
+  return rows;
+}
+
+function generateReport() {
+  if (!STATE.employees.length) { toast('No employees loaded', 'error'); return; }
+  const rows = buildSummary();
+  const rptFrom = document.getElementById('rpt-date-from').value;
+  const rptTo = document.getElementById('rpt-date-to').value;
+  const fromLabel = rptFrom || STATE.coverageFrom;
+  const toLabel = rptTo || STATE.coverageTo;
+  const period = fromLabel && toLabel ? `${fromLabel} to ${toLabel}` : 'All Dates';
+  const generated = new Date().toLocaleString();
+
+  // Push to history
+  STATE.reportHistory.unshift({ period, generated, rows: JSON.parse(JSON.stringify(rows)) });
+  saveReportHistory();
+  renderReportHistory();
+  toast('Report generated and saved to history!', 'success');
+}
+
+function renderReportHistory() {
+  const container = document.getElementById('rpt-history-container');
+  if (!container) return;
+  if (!STATE.reportHistory.length) {
+    container.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
+      <div style="font-size:36px;margin-bottom:12px">📋</div>
+      <div style="font-weight:700;color:var(--navy-header);font-size:15px;margin-bottom:6px">No Reports Generated Yet</div>
+      <div class="text-muted" style="font-size:13px">Set your filters above and click <strong>Generate &amp; Save Report</strong></div>
+    </div>`;
+    return;
+  }
+  container.innerHTML = STATE.reportHistory.map((rpt, hi) => {
+    const totals = rpt.rows.reduce((acc, r) => ({
+      hours:   acc.hours   + (+r.totHours||0),
+      late:    acc.late    + (+r.totLate||0),
+      ut:      acc.ut      + (+r.totUt||0),
+      ot:      acc.ot      + (+r.totOt||0),
+      present: acc.present + (+r.daysPresent||0),
+      abs:     acc.abs     + (+r.absences||0),
+      absHrs:  acc.absHrs  + (+r.absHrs || (+r.absences||0)*8),
+    }), { hours:0, late:0, ut:0, ot:0, present:0, abs:0, absHrs:0 });
+    const fmt = v => (+v).toFixed(2);
+
+    return `
+    <div class="card" style="margin-bottom:20px;padding:0;overflow:hidden;border:1px solid #BDD7EE">
+
+      <!-- Report Card Header Band -->
+      <div style="background:var(--navy-header);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="background:var(--accent);border-radius:2px;padding:3px 10px;font-size:10px;font-weight:700;color:#fff;letter-spacing:1px;text-transform:uppercase">Report #${STATE.reportHistory.length - hi}</div>
+          <div style="color:#ffffff;font-weight:700;font-size:14px">Period: <span style="color:#BDD7EE">${rpt.period}</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:#9DB8D9;font-family:var(--mono)">Generated: ${rpt.generated}</span>
+          <button class="btn btn-sm" style="background:#2E75B6;color:#fff;border:none;border-radius:2px" onclick="exportReportCSVByIndex(${hi})">⬇ Export XLSX</button>
+          <button class="btn btn-sm" style="background:rgba(192,0,0,0.7);color:#fff;border:none;border-radius:2px" onclick="deleteReport(${hi})">✕ Delete</button>
+        </div>
+      </div>
+
+      <!-- Stats Summary Strip -->
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);background:#DEEAF1;border-bottom:1px solid #BDD7EE">
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Employees</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--accent)">${rpt.rows.length}</div>
+        </div>
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Days Present</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:#375623">${totals.present}</div>
+        </div>
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Absences</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:${totals.abs>0?'var(--danger)':'#375623'}">${totals.abs}</div>
+        </div>
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Absent Hrs</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:${totals.absHrs>0?'var(--danger)':'#375623'}">${totals.absHrs.toFixed(0)}</div>
+        </div>
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Total Hours</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--navy-header)">${fmt(totals.hours)}</div>
+        </div>
+        <div style="padding:10px 14px;border-right:1px solid #BDD7EE;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Total Late</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:${totals.late>0?'var(--danger)':'#375623'}">${fmt(totals.late)}</div>
+        </div>
+        <div style="padding:10px 14px;text-align:center">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--navy-header);font-weight:700;margin-bottom:2px">Overtime</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--accent)">${fmt(totals.ot)}</div>
+        </div>
+      </div>
+
+      <!-- Search bar -->
+      <div style="padding:10px 16px;background:#F8FAFD;border-bottom:1px solid #DEEAF1;display:flex;align-items:center;gap:10px">
+        <span style="font-size:12px;color:var(--navy-header);font-weight:700">🔍 Filter:</span>
+        <input type="text" placeholder="Search by ID or name…" style="width:220px;margin:0;padding:5px 10px;font-size:12px;border:1px solid #BDD7EE;border-radius:2px"
+          oninput="filterReportTable(this.value, '${hi}')">
+        <span id="rpt-row-count-${hi}" style="font-size:11px;color:#888;font-family:var(--mono)">${rpt.rows.length} employees</span>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-wrap" style="border:none;border-radius:0;box-shadow:none">
+        <table id="rpt-table-${hi}">
+          <thead>
+            <tr>
+              <th style="width:36px;text-align:center">#</th>
+              <th>Employee ID</th>
+              <th>Employee Name</th>
+              <th style="text-align:center">Days Present</th>
+              <th style="text-align:center">Absences</th>
+              <th style="text-align:right">Absent Hrs</th>
+              <th style="text-align:right">Total Hours</th>
+              <th style="text-align:right">Late (hrs)</th>
+              <th style="text-align:right">Undertime (hrs)</th>
+              <th style="text-align:right">Overtime (hrs)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rpt.rows.length ? rpt.rows.map((r, ri) => `
+              <tr data-search="${(r.emp.id+' '+r.emp.name).toLowerCase()}">
+                <td style="text-align:center;color:#aaa;font-size:11px;font-family:var(--mono)">${ri+1}</td>
+                <td><span style="font-family:var(--mono);font-size:12px;background:#DEEAF1;border:1px solid #BDD7EE;border-radius:2px;padding:2px 7px;display:inline-block">${r.emp.id}</span></td>
+                <td style="font-weight:600;color:var(--navy-header)">${r.emp.name}</td>
+                <td style="text-align:center"><span style="font-family:var(--mono);font-weight:700;color:#375623">${r.daysPresent}</span></td>
+                <td style="text-align:center">${r.absences > 0
+                  ? `<span class="badge badge-red">${r.absences}</span>`
+                  : `<span class="badge badge-green">0</span>`}</td>
+                <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${(+r.absHrs||(+r.absences||0)*8)>0?'var(--danger)':'#aaa'}">${(+r.absHrs||(+r.absences||0)*8).toFixed(0)}</td>
+                <td style="text-align:right;font-family:var(--mono);font-weight:700;color:var(--navy-header)">${fmt(r.totHours)}</td>
+                <td style="text-align:right;font-family:var(--mono);color:${+r.totLate>0?'var(--danger)':'#aaa'}">${fmt(r.totLate)}</td>
+                <td style="text-align:right;font-family:var(--mono);color:${+r.totUt>0?'var(--warn)':'#aaa'}">${fmt(r.totUt)}</td>
+                <td style="text-align:right;font-family:var(--mono);font-weight:${+r.totOt>0?'700':'400'};color:${+r.totOt>0?'var(--accent)':'#aaa'}">${fmt(r.totOt)}</td>
+              </tr>`).join('')
+            : '<tr><td colspan="9" class="empty-state">No data in this report</td></tr>'}
+          </tbody>
+          <!-- Totals footer row -->
+          ${rpt.rows.length ? `
+          <tfoot>
+            <tr style="background:var(--navy-header)">
+              <td colspan="3" style="color:#BDD7EE;font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:9px 12px;border-right:1px solid rgba(189,215,238,0.2)">TOTALS (${rpt.rows.length} employees)</td>
+              <td style="text-align:center;font-family:var(--mono);font-weight:700;color:#ffffff;border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${totals.present}</td>
+              <td style="text-align:center;font-family:var(--mono);font-weight:700;color:${totals.abs>0?'#F4B183':'#A9D18E'};border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${totals.abs}</td>
+              <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${totals.absHrs>0?'#F4B183':'#A9D18E'};border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${totals.absHrs.toFixed(0)}</td>
+              <td style="text-align:right;font-family:var(--mono);font-weight:700;color:#ffffff;border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${fmt(totals.hours)}</td>
+              <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${totals.late>0?'#F4B183':'#9DB8D9'};border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${fmt(totals.late)}</td>
+              <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${totals.ut>0?'#FFD966':'#9DB8D9'};border-right:1px solid rgba(189,215,238,0.2);padding:9px 12px">${fmt(totals.ut)}</td>
+              <td style="text-align:right;font-family:var(--mono);font-weight:700;color:#BDD7EE;padding:9px 12px">${fmt(totals.ot)}</td>
+            </tr>
+          </tfoot>` : ''}
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterReportTable(query, hi) {
+  const table = document.getElementById(`rpt-table-${hi}`);
+  const counter = document.getElementById(`rpt-row-count-${hi}`);
+  if (!table) return;
+  const q = query.toLowerCase().trim();
+  const rows = table.querySelectorAll('tbody tr[data-search]');
+  let visible = 0;
+  rows.forEach(tr => {
+    const match = !q || tr.dataset.search.includes(q);
+    tr.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  if (counter) counter.textContent = `${visible} employee${visible!==1?'s':''}`;
+}
+
+function deleteReport(idx) {
+  if (!confirm('Remove this report from history?')) return;
+  STATE.reportHistory.splice(idx, 1);
+  saveReportHistory();
+  renderReportHistory();
+  toast('Report removed', 'success');
+}
+
+function saveReportHistory() {
+  cloudPush();
+  try { localStorage.setItem('ppc_reportHistory', JSON.stringify(STATE.reportHistory)); } catch(e) {}
+}
+
+function exportReportByIndex(idx) {
+  const rpt = STATE.reportHistory[idx];
+  if (!rpt) { toast('Report not found', 'error'); return; }
+  const summaryRows = rpt.rows;
+  const [rptFrom, rptTo] = rpt.period.includes(' to ') ? rpt.period.split(' to ') : [rpt.period, ''];
+  _doExport(summaryRows, rptFrom, rptTo);
+}
+
+function exportReport() {
+  if (!STATE.employees.length) { toast('No employees loaded', 'error'); return; }
+  const summaryRows = buildSummary();
+  const rptFrom = document.getElementById('rpt-date-from').value || STATE.coverageFrom || '';
+  const rptTo = document.getElementById('rpt-date-to').value || STATE.coverageTo || '';
+  _doExport(summaryRows, rptFrom, rptTo);
+}
+
+function _doExport(summaryRows, rptFrom, rptTo) {
+  const now  = new Date();
+  const ts   = now.toLocaleString('en-PH');
+  const today= now.toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
+  const fmt2 = v => parseFloat(v||0).toFixed(2);
+
+  const totals = summaryRows.reduce((acc,r)=>({
+    hours:   acc.hours   + r.totHours,
+    late:    acc.late    + r.totLate,
+    ut:      acc.ut      + r.totUt,
+    ot:      acc.ot      + r.totOt,
+    present: acc.present + r.daysPresent,
+    abs:     acc.abs     + r.absences,
+    absHrs:  acc.absHrs  + (r.absHrs || r.absences * 8),
+  }),{hours:0,late:0,ut:0,ot:0,present:0,abs:0,absHrs:0});
+
+  // Summary rows
+  const summaryRows_html = summaryRows.map((r,i) => `
+    <tr style="background:${i%2===0?'#FFFFFF':'#DEEAF1'}">
+      <td style="text-align:center;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri">${r.emp.id||''}</td>
+      <td style="font-weight:600;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri">${r.emp.name||''}</td>
+      <td style="text-align:center;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri">${r.daysPresent}</td>
+      <td style="text-align:center;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri;color:${r.absences>0?'#C00000':'#375623'};font-weight:${r.absences>0?'700':'400'}">${r.absences}</td>
+      <td style="text-align:center;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri;color:${(r.absHrs||r.absences*8)>0?'#C00000':'#375623'};font-weight:${(r.absHrs||r.absences*8)>0?'700':'400'}">${r.absHrs||r.absences*8}</td>
+      <td style="text-align:right;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri">${fmt2(r.totHours)}</td>
+      <td style="text-align:right;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri;color:${r.totLate>0?'#C00000':'inherit'}">${fmt2(r.totLate)}</td>
+      <td style="text-align:right;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri;color:${r.totUt>0?'#ED7D31':'inherit'}">${fmt2(r.totUt)}</td>
+      <td style="text-align:right;border:1px solid #BDD7EE;padding:5px 8px;font-size:9pt;font-family:Calibri;color:${r.totOt>0?'#2E75B6':'inherit'};font-weight:${r.totOt>0?'700':'400'}">${fmt2(r.totOt)}</td>
+    </tr>`).join('');
+
+  // Daily log rows
+  let dailyRows_html = '';
+  let dailyRowCount  = 0;
+  STATE.employees.forEach(emp => {
+    let logs = STATE.logs[emp.id] || [];
+    if(rptFrom) logs = logs.filter(r=>(r.dateIn||r.date||'')>=rptFrom);
+    if(rptTo)   logs = logs.filter(r=>(r.dateIn||r.date||'')<=rptTo);
+    logs.forEach(r => {
+      const shift  = r.shiftCode ? STATE.shiftMaster.find(s=>s.code===r.shiftCode) : null;
+      const c      = computeRow(r, shift);
+      const dateIn = r.dateIn||r.date||'';
+      const dateOut= r.dateOut||r.date||'';
+      const dayName= dateIn ? new Date(dateIn).toLocaleDateString('en-US',{weekday:'short'}) : '';
+      const status = (!r.timeIn&&!r.timeOut)?'Absent':(c.hours>0?'Present':'Incomplete');
+      const sColor = status==='Present'?'#1b8a50':status==='Absent'?'#c0392b':'#d97706';
+      const bg     = dailyRowCount%2===0?'#FFFFFF':'#E8F0F9';
+      dailyRows_html += `
+      <tr style="background:${bg}">
+        <td style="border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt;color:#555">${emp.id||''}</td>
+        <td style="font-weight:600;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${emp.name||''}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${dateIn}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${r.timeIn||''}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${dateOut}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${r.timeOut||''}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt;color:#64748b">${dayName}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${r.shiftCode||''}</td>
+        <td style="text-align:right;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt;font-weight:600">${fmt2(c.hours)}</td>
+        <td style="text-align:right;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${fmt2(c.late/60)}</td>
+        <td style="text-align:right;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt">${fmt2(c.ut/60)}</td>
+        <td style="text-align:right;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt;font-weight:700;color:#1565c0">${fmt2(c.ot/60)}</td>
+        <td style="text-align:center;border:1px solid #BDD0E8;padding:4px 6px;font-size:8.5pt;font-weight:700;color:${sColor}">${status}</td>
+      </tr>`;
+      dailyRowCount++;
+    });
+  });
+
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"/>
+<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+<x:Name>Timekeeping Report</x:Name>
+<x:WorksheetOptions>
+  <x:PageSetup><x:Layout x:Orientation="Landscape"/></x:PageSetup>
+  <x:FreezePanes/><x:FrozenNoSplit/>
+  <x:SplitHorizontal>4</x:SplitHorizontal>
+  <x:TopRowBottomPane>4</x:TopRowBottomPane>
+  <x:ActivePane>2</x:ActivePane>
+</x:WorksheetOptions>
+</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+<style>
+  body{font-family:Calibri,Arial,sans-serif;font-size:10pt;color:#1a1a1a}
+  table{border-collapse:collapse;width:100%}
+  .r-title td{background:#1F3864;color:#FFFFFF;font-size:14pt;font-weight:bold;padding:10px 12px;border:1px solid #1F3864;font-family:Calibri}
+  .r-meta  td{background:#1F3864;color:#BDD7EE;font-size:9pt;padding:4px 12px;border:1px solid #1F3864;font-family:Calibri}
+  .r-gen   td{background:#1F3864;color:#9DB8D9;font-size:8.5pt;font-style:italic;padding:4px 12px 8px;border:1px solid #1F3864;border-bottom:3px solid #2E75B6;font-family:Calibri}
+  .r-hdr td{background:#1F3864;color:#FFFFFF;font-size:9pt;font-weight:bold;font-family:Calibri;
+    text-align:center;padding:8px 6px;
+    border-top:2px solid #2E75B6;border-bottom:2px solid #2E75B6;
+    border-left:1px solid #2A4A7A;border-right:1px solid #2A4A7A;
+    white-space:normal;word-wrap:break-word}
+  .r-tot td{background:#1F3864;color:#FFFFFF;font-size:9.5pt;font-weight:bold;font-family:Calibri;
+    padding:7px 8px;
+    border-top:2px solid #2E75B6;border-bottom:2px solid #2E75B6;
+    border-left:1px solid #2A4A7A;border-right:1px solid #2A4A7A}
+  .r-sect td{background:#1A3A6B;color:#BDD7EE;font-size:10pt;font-weight:bold;font-family:Calibri;
+    text-align:center;padding:6px 8px;border-bottom:2px solid #2E75B6;letter-spacing:1px}
+  .r-foot td{background:#DEEAF1;color:#6B7280;font-size:8pt;font-style:italic;font-family:Calibri;
+    text-align:center;padding:6px;border-top:2px solid #1F3864}
+  td{vertical-align:middle}
+</style>
+</head><body>
+<table>
+  <tr class="r-title"><td colspan="9">PPC RANKS — MANUAL TIMEKEEPING REPORT</td></tr>
+  <tr class="r-meta"><td colspan="9">Report Period: ${rptFrom||'N/A'} to ${rptTo||'N/A'}</td></tr>
+  <tr class="r-gen" ><td colspan="9">Generated: ${ts}</td></tr>
+  <tr class="r-hdr">
+    <td width="105">Employee ID</td>
+    <td width="220">Employee Name</td>
+    <td width="85">Days Present</td>
+    <td width="75">Absences</td>
+    <td width="90">Absent Hrs</td>
+    <td width="115">Total Hours Worked</td>
+    <td width="100">Total Late (hrs)</td>
+    <td width="120">Total Undertime (hrs)</td>
+    <td width="115">Total Overtime (hrs)</td>
+  </tr>
+  ${summaryRows_html}
+  <tr class="r-tot">
+    <td style="border:1px solid #2A4A7A"></td>
+    <td style="text-align:right;border:1px solid #2A4A7A;padding:7px 8px">TOTALS</td>
+    <td style="text-align:center;border:1px solid #2A4A7A;padding:7px 8px">${totals.present}</td>
+    <td style="text-align:center;border:1px solid #2A4A7A;padding:7px 8px">${totals.abs}</td>
+    <td style="text-align:center;border:1px solid #2A4A7A;padding:7px 8px">${totals.absHrs}</td>
+    <td style="text-align:right;border:1px solid #2A4A7A;padding:7px 8px">${fmt2(totals.hours)}</td>
+    <td style="text-align:right;border:1px solid #2A4A7A;padding:7px 8px">${fmt2(totals.late)}</td>
+    <td style="text-align:right;border:1px solid #2A4A7A;padding:7px 8px">${fmt2(totals.ut)}</td>
+    <td style="text-align:right;border:1px solid #2A4A7A;padding:7px 8px">${fmt2(totals.ot)}</td>
+  </tr>
+  <tr><td colspan="13" style="height:14px;background:#fff;border:none"></td></tr>
+  <tr class="r-sect"><td colspan="13">DAILY TIME LOG DETAIL</td></tr>
+  <tr class="r-hdr" style="font-size:8.5pt">
+    <td>Emp ID</td><td>Employee Name</td>
+    <td>Date In</td><td>Time In</td><td>Date Out</td><td>Time Out</td>
+    <td>Day</td><td>Shift</td>
+    <td>Hours Worked</td><td>Late (hrs)</td>
+    <td>Undertime (hrs)</td><td>Overtime (hrs)</td><td>Status</td>
+  </tr>
+  ${dailyRows_html}
+  <tr><td colspan="13" style="height:10px;background:#fff;border:none"></td></tr>
+  <tr class="r-foot">
+    <td colspan="13">CONFIDENTIAL — For Internal Use Only &nbsp;|&nbsp; PPC Ranks Manual Timekeeping System &nbsp;|&nbsp; ${ts}</td>
+  </tr>
+</table>
+</body></html>`;
+
+  const blob = new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `PPC_RANKS_Timekeeping_${rptFrom||''}${rptFrom?'_to_':''}${rptTo||now.toISOString().slice(0,10)}.xls`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Excel report downloaded!', 'success');
+}
+
+// ─── XLSX EXPORT (styled, matches app theme) ─────────────────────
+function exportCurrentCSV() {
+  if (!STATE.employees.length) { toast('No employees loaded', 'error'); return; }
+  const summaryRows = buildSummary();
+  const rptFrom = document.getElementById('rpt-date-from').value || STATE.coverageFrom || '';
+  const rptTo   = document.getElementById('rpt-date-to').value   || STATE.coverageTo   || '';
+  _doStyledXLSX(summaryRows, rptFrom, rptTo);
+}
+
+function exportReportCSVByIndex(idx) {
+  const rpt = STATE.reportHistory[idx];
+  if (!rpt) { toast('Report not found', 'error'); return; }
+  const [rptFrom, rptTo] = rpt.period.includes(' to ') ? rpt.period.split(' to ') : [rpt.period, ''];
+  _doStyledXLSX(rpt.rows, rptFrom, rptTo);
+}
+
+function _doStyledXLSX(summaryRows, rptFrom, rptTo) {
+  if (typeof XLSX === 'undefined') { toast('XLSX library not loaded', 'error'); return; }
+
+  const now     = new Date();
+  const ts      = now.toLocaleString('en-PH');
+  const period  = (rptFrom && rptTo) ? `${rptFrom} to ${rptTo}` : 'All Dates';
+  const fmt2    = v => +parseFloat(v||0).toFixed(2);
+
+  const totals  = summaryRows.reduce((acc, r) => ({
+    hours:   acc.hours   + r.totHours,
+    late:    acc.late    + r.totLate,
+    ut:      acc.ut      + r.totUt,
+    ot:      acc.ot      + r.totOt,
+    present: acc.present + r.daysPresent,
+    abs:     acc.abs     + r.absences,
+    absHrs:  acc.absHrs  + (r.absHrs || r.absences * 8),
+  }), { hours:0, late:0, ut:0, ot:0, present:0, abs:0, absHrs:0 });
+
+  /* ── Build worksheet data array ── */
+  const wsData = [];
+  const NCOLS  = 9; // summary section column count
+  const EMPTY9 = Array(NCOLS).fill('');
+
+  // Title block (rows 1-3, merged across 9 cols)
+  wsData.push(['PPC RANKS — MANUAL TIMEKEEPING REPORT', ...Array(NCOLS-1).fill('')]);
+  wsData.push([`Report Period: ${period}`,               ...Array(NCOLS-1).fill('')]);
+  wsData.push([`Generated: ${ts}`,                      ...Array(NCOLS-1).fill('')]);
+  wsData.push([]); // blank spacer
+
+  // Column headers (row 5)
+  wsData.push([
+    'Employee ID', 'Employee Name',
+    'Days Present', 'Absences', 'Absent Hrs',
+    'Total Hours Worked', 'Total Late (hrs)',
+    'Total Undertime (hrs)', 'Total Overtime (hrs)'
+  ]);
+
+  // Data rows
+  summaryRows.forEach(r => {
+    wsData.push([
+      r.emp.id, r.emp.name,
+      r.daysPresent, r.absences, (r.absHrs || r.absences * 8),
+      fmt2(r.totHours), fmt2(r.totLate),
+      fmt2(r.totUt),    fmt2(r.totOt)
+    ]);
+  });
+
+  // Totals row
+  wsData.push([
+    '', 'TOTALS',
+    totals.present, totals.abs, totals.absHrs,
+    fmt2(totals.hours), fmt2(totals.late),
+    fmt2(totals.ut),    fmt2(totals.ot)
+  ]);
+
+  wsData.push([]); // spacer
+
+  // ── Daily detail section ──
+  wsData.push(['DAILY TIME LOG DETAIL', '', '', '', '', '', '', '', '', '', '', '', '']);
+  wsData.push([
+    'Emp ID', 'Employee Name',
+    'Date In', 'Time In', 'Date Out', 'Time Out',
+    'Day', 'Shift',
+    'Hours Worked', 'Late (hrs)', 'Undertime (hrs)', 'Overtime (hrs)', 'Status'
+  ]);
+
+  let dailyCount = 0;
+  STATE.employees.forEach(emp => {
+    let logs = STATE.logs[emp.id] || [];
+    if (rptFrom) logs = logs.filter(r => (r.dateIn||r.date||'') >= rptFrom);
+    if (rptTo)   logs = logs.filter(r => (r.dateIn||r.date||'') <= rptTo);
+    logs.forEach(r => {
+      const shift   = r.shiftCode ? STATE.shiftMaster.find(s => s.code === r.shiftCode) : null;
+      const c       = computeRow(r, shift);
+      const dateIn  = r.dateIn || r.date || '';
+      const dateOut = r.dateOut || r.date || '';
+      const dayName = dateIn ? new Date(dateIn).toLocaleDateString('en-US', { weekday:'short' }) : '';
+      const status  = (!r.timeIn && !r.timeOut) ? 'Absent' : (c.hours > 0 ? 'Present' : 'Incomplete');
+      wsData.push([
+        emp.id, emp.name,
+        dateIn, r.timeIn||'', dateOut, r.timeOut||'',
+        dayName, r.shiftCode||'',
+        fmt2(c.hours), fmt2(c.late/60), fmt2(c.ut/60), fmt2(c.ot/60),
+        status
+      ]);
+      dailyCount++;
+    });
+  });
+
+  wsData.push([]); // spacer
+  wsData.push([`CONFIDENTIAL — For Internal Use Only | PPC Ranks Manual Timekeeping System | ${ts}`]);
+
+  /* ── Create workbook ── */
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  /* ── Column widths ── */
+  ws['!cols'] = [
+    { wch: 14 }, // A Emp ID
+    { wch: 28 }, // B Name
+    { wch: 13 }, // C Days Present
+    { wch: 10 }, // D Absences
+    { wch: 11 }, // E Absent Hrs
+    { wch: 17 }, // F Hours Worked
+    { wch: 14 }, // G Late
+    { wch: 17 }, // H Undertime
+    { wch: 15 }, // I Overtime
+    { wch: 12 }, // J (daily)
+    { wch: 10 }, // K
+    { wch: 14 }, // L
+    { wch: 14 }, // M
+    { wch: 11 }, // N Status
+  ];
+
+  /* ── Merges: title rows span all 9 cols ── */
+  ws['!merges'] = [
+    { s:{r:0,c:0}, e:{r:0,c:8} },  // Title
+    { s:{r:1,c:0}, e:{r:1,c:8} },  // Period
+    { s:{r:2,c:0}, e:{r:2,c:8} },  // Generated
+  ];
+
+  /* ── Cell styles via SheetJS CE (basic) ── */
+  // SheetJS Community Edition supports s: style on cells in xlsx output
+  const NAVY    = '1F3864';
+  const ACCENT  = '2E75B6';
+  const WHITE   = 'FFFFFF';
+  const ALT_ROW = 'DEEAF1';
+  const TOTROW  = '1A3258';
+  const GOLD    = 'F4B942';
+
+  function cellStyle(opts) {
+    return {
+      font:      { name:'Calibri', sz: opts.sz||10, bold:!!opts.bold, color:{ rgb: opts.fgColor||'1a1a1a' } },
+      fill:      opts.bgColor ? { patternType:'solid', fgColor:{ rgb: opts.bgColor } } : undefined,
+      alignment: { horizontal: opts.align||'left', vertical:'center', wrapText:!!opts.wrap },
+      border: {
+        top:    { style:'thin', color:{ rgb:'BDD7EE' } },
+        bottom: { style:'thin', color:{ rgb:'BDD7EE' } },
+        left:   { style:'thin', color:{ rgb:'BDD7EE' } },
+        right:  { style:'thin', color:{ rgb:'BDD7EE' } },
+      }
+    };
+  }
+
+  // Style title rows 0-2
+  ['A1','A2','A3'].forEach((addr, i) => {
+    if (!ws[addr]) return;
+    ws[addr].s = cellStyle({
+      bgColor: NAVY, fgColor: i === 2 ? 'BDD7EE' : WHITE,
+      sz: i === 0 ? 14 : 9, bold: i < 2, align:'left', wrap:false
+    });
+    if (i === 2) ws[addr].s.border.bottom = { style:'medium', color:{ rgb: ACCENT } };
+  });
+
+  // Style column headers (row 5 = index 4 in wsData → xlsx row 5)
+  const HDR_ROW = 5;
+  const COLS8   = ['A','B','C','D','E','F','G','H'];
+  COLS8.forEach(col => {
+    const addr = `${col}${HDR_ROW}`;
+    if (!ws[addr]) return;
+    ws[addr].s = cellStyle({
+      bgColor: NAVY, fgColor: WHITE, sz: 10, bold: true, align: ['C','D','E','F','G','H'].includes(col) ? 'center' : 'left'
+    });
+    ws[addr].s.border.top    = { style:'medium', color:{ rgb: ACCENT } };
+    ws[addr].s.border.bottom = { style:'medium', color:{ rgb: ACCENT } };
+  });
+
+  // Style data rows (starting at row 6 in xlsx)
+  const DATA_START = 6;
+  summaryRows.forEach((r, i) => {
+    const xlRow = DATA_START + i;
+    const bg    = i % 2 === 0 ? 'FFFFFF' : ALT_ROW;
+    COLS8.forEach((col, ci) => {
+      const addr = `${col}${xlRow}`;
+      if (!ws[addr]) return;
+      const align = ci >= 2 ? 'center' : 'left';
+      ws[addr].s = cellStyle({ bgColor: bg, align, sz:10 });
+    });
+  });
+
+  // Style totals row
+  const TOT_ROW = DATA_START + summaryRows.length;
+  COLS8.forEach((col, ci) => {
+    const addr = `${col}${TOT_ROW}`;
+    if (!ws[addr]) return;
+    ws[addr].s = cellStyle({ bgColor: TOTROW, fgColor: WHITE, sz:10, bold:true, align: ci >= 2 ? 'center':'right' });
+    ws[addr].s.border.top    = { style:'medium', color:{ rgb: GOLD } };
+    ws[addr].s.border.bottom = { style:'medium', color:{ rgb: GOLD } };
+  });
+
+  // Section header for Daily Detail
+  const SECT_ROW = TOT_ROW + 3;
+  if (ws[`A${SECT_ROW}`]) {
+    ws[`A${SECT_ROW}`].s = cellStyle({ bgColor:'1A3A6B', fgColor: GOLD, sz:11, bold:true, align:'center', wrap:false });
+    ws['!merges'].push({ s:{r:SECT_ROW-1,c:0}, e:{r:SECT_ROW-1,c:12} });
+  }
+
+  // Style daily header row
+  const DAILY_HDR = SECT_ROW + 1;
+  const COLS13 = ['A','B','C','D','E','F','G','H','I','J','K','L','M'];
+  COLS13.forEach(col => {
+    const addr = `${col}${DAILY_HDR}`;
+    if (!ws[addr]) return;
+    ws[addr].s = cellStyle({ bgColor: NAVY, fgColor: WHITE, sz:9, bold:true, align:'center' });
+    ws[addr].s.border.top    = { style:'medium', color:{ rgb: ACCENT } };
+    ws[addr].s.border.bottom = { style:'medium', color:{ rgb: ACCENT } };
+  });
+
+  // Style daily data rows
+  const DAILY_DATA_START = DAILY_HDR + 1;
+  for (let i = 0; i < dailyCount; i++) {
+    const xlRow = DAILY_DATA_START + i;
+    const bg    = i % 2 === 0 ? 'FFFFFF' : ALT_ROW;
+    COLS13.forEach(col => {
+      const addr = `${col}${xlRow}`;
+      if (!ws[addr]) return;
+      ws[addr].s = cellStyle({ bgColor: bg, align:'center', sz:9 });
+    });
+  }
+
+  /* ── Row heights ── */
+  ws['!rows'] = [];
+  ws['!rows'][0] = { hpt: 28 }; // title
+  ws['!rows'][1] = { hpt: 16 };
+  ws['!rows'][2] = { hpt: 14 };
+  ws['!rows'][HDR_ROW - 1] = { hpt: 22 };
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Timekeeping Report');
+
+  const fromStr = (rptFrom||'').replace(/-/g,'');
+  const toStr   = (rptTo||'').replace(/-/g,'');
+  XLSX.writeFile(wb, `PPC_RANKS_Report_${fromStr}${fromStr?'_to_':''}${toStr||now.toISOString().slice(0,10)}.xlsx`);
+  toast('Styled Excel report downloaded!', 'success');
+}
+
+// ─── TIMELOG PERSISTENCE ─────────────────────────────────────────
+function saveLogsToStorage() {
+  fbSave(); flashSaved();
+}
+
+// ─── LEAVE ───────────────────────────────────────────────────────
+function populateLeaveEmpDropdowns() {
+  const opts = '<option value="">— Select Employee —</option>' +
+    STATE.employees.map(e => `<option value="${e.id}">${e.id} — ${e.name}</option>`).join('');
+  const sel = document.getElementById('leave-emp-select');
+  if (sel) sel.innerHTML = opts;
+  const fsel = document.getElementById('leave-filter-emp');
+  if (fsel) fsel.innerHTML = '<option value="all">All Employees</option>' +
+    STATE.employees.map(e => `<option value="${e.id}">${e.id} — ${e.name}</option>`).join('');
+}
+
+function addLeaveEntry() {
+  const empId = document.getElementById('leave-emp-select').value;
+  const dateFrom = document.getElementById('leave-date-from').value;
+  const dateTo = document.getElementById('leave-date-to').value || dateFrom;
+  const type = document.getElementById('leave-type').value;
+  const hours = parseFloat(document.getElementById('leave-hours').value);
+  const remarks = document.getElementById('leave-remarks').value.trim();
+  if (!empId) { toast('Select an employee', 'error'); return; }
+  if (!dateFrom) { toast('Select a start date', 'error'); return; }
+  if (!hours || hours <= 0) { toast('Enter valid hours per day', 'error'); return; }
+  const from = new Date(dateFrom);
+  const to = new Date(dateTo);
+  if (to < from) { toast('Date To must be on or after Date From', 'error'); return; }
+  // Generate one entry per day in range
+  const d = new Date(from);
+  let count = 0;
+  const batchId = Date.now();
+  while (d <= to) {
+    const dateStr = d.toISOString().slice(0,10);
+    STATE.leave.push({ empId, date: dateStr, dateFrom, dateTo, type, hours, remarks, id: batchId + count });
+    count++;
+    d.setDate(d.getDate()+1);
+  }
+  saveLeaveRecords();
+  renderLeaveTable();
+  // Refresh time log if the affected employee is currently selected
+  if (STATE.selectedEmpId === empId) renderLogRows();
+  document.getElementById('leave-date-from').value = '';
+  document.getElementById('leave-date-to').value = '';
+  document.getElementById('leave-hours').value = '';
+  document.getElementById('leave-remarks').value = '';
+  document.getElementById('leave-preview-label').textContent = '';
+  toast(`${count} day(s) of leave added for ${empId}`, 'success');
+}
+
+function deleteLeaveEntry(id) {
+  STATE.leave = STATE.leave.filter(l => l.id !== id);
+  saveLeaveRecords();
+  renderLeaveTable();
+  toast('Leave entry removed', 'success');
+}
+
+function deleteLeaveGroup(ids) {
+  if (!confirm('Remove this leave record?')) return;
+  const idSet = new Set(ids);
+  STATE.leave = STATE.leave.filter(l => !idSet.has(l.id));
+  saveLeaveRecords();
+  renderLeaveTable();
+  if (STATE.selectedEmpId) renderLogRows();
+  toast('Leave record removed', 'success');
+}
+
+function saveLeaveRecords() {
+  cloudPush();
+  try { localStorage.setItem('ppc_leave', JSON.stringify(STATE.leave)); flashSaved(); } catch(e) {}
+}
+
+let _flashTimer;
+function flashSaved() {
+  const el = document.getElementById('autosave-indicator');
+  if (!el) return;
+  el.style.opacity = '1';
+  clearTimeout(_flashTimer);
+  _flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 2000);
+}
+
+function renderLeaveTable() {
+  const filter = document.getElementById('leave-filter-emp')?.value || 'all';
+  const tbody = document.getElementById('leave-tbody');
+  if (!tbody) return;
+  let entries = filter === 'all' ? STATE.leave : STATE.leave.filter(l => l.empId === filter);
+  entries = [...entries].sort((a,b) => a.date.localeCompare(b.date));
+  if (!entries.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No leave records found</td></tr>`;
+    return;
+  }
+  const leaveTypeLabel = { VL:'Vacation Leave', SL:'Sick Leave', EL:'Emergency Leave', ML:'Maternity Leave', PL:'Paternity Leave', OL:'Other Leave' };
+  const leaveTypeBadge = { VL:'badge-blue', SL:'badge-amber', EL:'badge-red', ML:'badge-green', PL:'badge-green', OL:'badge-gray' };
+  // Group consecutive entries from same batch into single display rows
+  // Group by empId + dateFrom + dateTo + type
+  const grouped = [];
+  const seen = new Set();
+  entries.forEach(l => {
+    const key = l.empId + '|' + (l.dateFrom||l.date) + '|' + (l.dateTo||l.date) + '|' + l.type + '|' + l.hours;
+    if (!seen.has(key)) {
+      seen.add(key);
+      const matching = entries.filter(x => x.empId===l.empId && (x.dateFrom||x.date)===(l.dateFrom||l.date) && (x.dateTo||x.date)===(l.dateTo||l.date) && x.type===l.type && x.hours===l.hours);
+      grouped.push({ ...l, totalHrs: matching.reduce((s,x)=>s+x.hours,0), ids: matching.map(x=>x.id) });
+    }
+  });
+  tbody.innerHTML = grouped.map(l => {
+    const emp = STATE.employees.find(e => e.id === l.empId);
+    const df = l.dateFrom || l.date;
+    const dt = l.dateTo || l.date;
+    return `<tr>
+      <td><span class="mono">${l.empId}</span> <span class="text-muted" style="font-size:11px">${emp ? emp.name : ''}</span></td>
+      <td class="mono">${df}</td>
+      <td class="mono">${dt}</td>
+      <td><span class="badge ${leaveTypeBadge[l.type]||'badge-gray'}">${leaveTypeLabel[l.type]||l.type}</span></td>
+      <td class="mono" style="color:var(--info)">${l.hours}h</td>
+      <td class="mono" style="color:var(--accent)">${l.totalHrs}h</td>
+      <td class="text-muted" style="font-size:12px">${l.remarks||'—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteLeaveGroup(${JSON.stringify(l.ids)})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+renderEmpTable();
+</script>
+
+
+<span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span></body></html>
